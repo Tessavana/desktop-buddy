@@ -15,8 +15,8 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Arduino / build
-**/build/
+# Arduino / firmware build outputs (do NOT use **/build/ — that hid jspaint OS-GUI CSS)
+firmware/**/build/
 **/.pio/
 **/cmake-build-*/
 *.bin

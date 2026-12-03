@@ -28,8 +28,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Prepare Pages payload
         run: |
-          # Drop non-runtime vendor noise so the artifact stays lean.
-          rm -rf web/jspaint/scripts web/jspaint/help \
+          # Drop docs/electron/discord only — never touch styles/, lib/os-gui/, or 98.css.
+          rm -rf web/jspaint/scripts \
             web/jspaint/images/about web/jspaint/images/meta \
             web/jspaint/lib/firebase.js \
             web/jspaint/lib/discord-embedded-app-sdk-v1.2.0-bundled-with-skypack.js \
@@ -38,6 +38,10 @@ jobs:
             web/jspaint/CHANGELOG.md web/jspaint/README.md web/jspaint/about.html \
             web/jspaint/privacy.html web/jspaint/package.json web/jspaint/EMBED.md \
             web/jspaint/.gitignore || true
+          test -f web/jspaint/lib/os-gui/build/layout.css
+          test -f web/jspaint/lib/98.css/98.custom-build.css
+          test -f web/jspaint/styles/layout.css
+          test -f web/jspaint/styles/themes/classic.css
           du -sh web
       - uses: actions/upload-pages-artifact@v3
         with:
