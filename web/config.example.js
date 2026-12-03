@@ -1,2 +1,2 @@
-// Copy to config.js (or edit the committed config.js) and set your Worker URL.
-const API_BASE = "https://desktop-buddy-api.YOUR_SUBDOMAIN.workers.dev";
+// Copy shape used by config.js — production points at the taco-buddy Worker.
+const API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";

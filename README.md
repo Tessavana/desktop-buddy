@@ -88,30 +88,40 @@ npm install
 npx wrangler login
 npx wrangler r2 bucket create desktop-buddy-drawings
 npx wrangler secret put DEVICE_TOKEN    # long random string for the ESP32
-# optional, lock CORS to your Pages origin:
+# optional CORS override (Worker already defaults to the Pages origin):
 # npx wrangler secret put ALLOWED_ORIGIN
+#   value: https://tessavana.github.io
 npx wrangler deploy
 ```
 
-Note the Worker URL, e.g. `https://desktop-buddy-api.<subdomain>.workers.dev`.
+Worker URL for this project: `https://desktop-buddy-api.taco-buddy.workers.dev`.
 
 Edit `wrangler.toml` `[vars] DEVICE_ID` if you want a different id (must match firmware).
 
+**CORS:** The Worker defaults `Access-Control-Allow-Origin` to `https://tessavana.github.io`. If uploads fail in the browser with a CORS error, set the secret explicitly:
+
+```bash
+npx wrangler secret put ALLOWED_ORIGIN
+# paste: https://tessavana.github.io
+```
+
+Then redeploy (`npx wrangler deploy`) so the code default (or secret) is live.
+
 ## 3) Paint website
 
-Live site (after Pages is enabled): **https://tessavana.github.io/desktop-buddy/**
+Live site: **https://tessavana.github.io/desktop-buddy/**
 
 Kids see a classic Windows Paint–style page: draw on the canvas, enter a **Name**, hit **Send**. No upload code, no API URL field, no file picker.
 
-### Point the site at your Worker
+### API base URL
 
-Edit one line in `web/config.js`:
+`web/config.js` is set to:
 
 ```js
-const API_BASE = "https://desktop-buddy-api.YOUR_SUBDOMAIN.workers.dev";
+const API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
 ```
 
-(`config.example.js` shows the same shape.) Then push to `main` so Pages redeploys.
+Change that one line if the Worker URL ever moves, then push to `main` so Pages redeploys.
 
 On Send, the browser resizes the drawing to fit **128×160** (aspect ratio preserved), packs **RGB565 / DBUDY1**, and POSTs to `/api/upload` with header `X-Drawing-Name`. The Worker stores the optional name in R2 `customMetadata`.
 
@@ -145,9 +155,10 @@ Nothing in this repo changes company Azure. To go live you only need to:
 1. Confirm IoT Wi-Fi registration for MAC `9C:CC:01:18:9A:4C` (from your flash log).
 2. Create Cloudflare account + run the Wrangler commands above (or ask me after `wrangler login` on a machine I can use).
 3. Put real values in local `secrets.h` / Wrangler secrets — **not** in chat if you can avoid it.
-4. Set `API_BASE` in `web/config.js` to the Worker URL and push.
-5. Enable GitHub Pages for `web/` if not already live.
-6. Optional later: custom domain, corporate TLS CA pinning, Azure Blob instead of R2.
+4. Confirm `web/config.js` `API_BASE` matches the Worker URL (already set for taco-buddy).
+5. After pulling CORS default changes, redeploy the Worker (`npx wrangler deploy`) so Pages uploads are allowed from `https://tessavana.github.io`.
+6. Enable GitHub Pages for `web/` if not already live.
+7. Optional later: custom domain, corporate TLS CA pinning, Azure Blob instead of R2.
 
 ## Security checklist
 

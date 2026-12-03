@@ -14,7 +14,8 @@ const CORS_HEADERS_BASE = {
 };
 
 function corsHeaders(env) {
-  const origin = env.ALLOWED_ORIGIN || "*";
+  // Default to the GitHub Pages origin. Override with secret ALLOWED_ORIGIN if needed.
+  const origin = env.ALLOWED_ORIGIN || "https://tessavana.github.io";
   return {
     ...CORS_HEADERS_BASE,
     "Access-Control-Allow-Origin": origin,

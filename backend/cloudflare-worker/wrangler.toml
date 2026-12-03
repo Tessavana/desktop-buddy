@@ -9,7 +9,7 @@ bucket_name = "desktop-buddy-drawings"
 
 # Set secrets (do not put real values in git):
 #   npx wrangler secret put DEVICE_TOKEN
-# Optional CORS origin for GitHub Pages:
+# Optional CORS override (code defaults to https://tessavana.github.io):
 #   npx wrangler secret put ALLOWED_ORIGIN
 #
 # Upload is open (no UPLOAD_CODE). Device list/download still need DEVICE_TOKEN.
