@@ -4239,3 +4239,6 @@ window.exit_fullscreen_if_ios = exit_fullscreen_if_ios; // used by app-localizat
 window.get_tool_by_id = get_tool_by_id; // used by app-state.js
 window.make_monochrome_palette = make_monochrome_palette; // used by app-state.js
 window.sanity_check_blob = sanity_check_blob; // used by electron-injected.js
+// Taco Paint shell: Undo / Redo buttons + parent Ctrl+Z forwarding
+window.undo = undo;
+window.redo = redo;

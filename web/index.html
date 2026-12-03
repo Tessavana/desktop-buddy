@@ -10,7 +10,7 @@
   <div class="desktop">
     <header class="brand-bar">
       <strong>Taco's Paint</strong>
-      <span>Draw for the desk buddy · send to the office</span>
+      <span>Draw · send to the office</span>
     </header>
 
     <div class="paint-shell" role="application" aria-label="Taco's Paint">
@@ -20,6 +20,7 @@
         title="JS Paint — classic MS Paint"
         src="jspaint/index.html"
         allow="clipboard-read; clipboard-write"
+        tabindex="0"
       ></iframe>
     </div>
 
@@ -28,8 +29,9 @@
         <span>Name</span>
         <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
       </label>
-      <button id="send" type="button">Send</button>
-      <button id="clearCanvas" type="button" class="secondary">New</button>
+      <button id="undoBtn" type="button" class="secondary">Undo</button>
+      <button id="clearCanvas" type="button" class="secondary">Reset drawing</button>
+      <button id="send" type="button">Send to Taco</button>
       <p id="status" role="status"></p>
     </div>
 
@@ -38,7 +40,7 @@
       <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
       by Isaiah Odhner
       (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Send scales your picture to <strong>160×128</strong> for the buddy screen.
+      Send scales to <strong>160×128</strong> for the buddy.
     </p>
 
     <section class="library-window" aria-labelledby="libraryTitle">

@@ -6,6 +6,7 @@ const DEFAULT_API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
 const drawerName = document.getElementById("drawerName");
 const sendBtn = document.getElementById("send");
 const clearBtn = document.getElementById("clearCanvas");
+const undoBtn = document.getElementById("undoBtn");
 const statusEl = document.getElementById("status");
 const libraryGrid = document.getElementById("libraryGrid");
 const libraryEmpty = document.getElementById("libraryEmpty");
@@ -15,6 +16,7 @@ const previewDialog = document.getElementById("previewDialog");
 const previewImg = document.getElementById("previewImg");
 const previewCaption = document.getElementById("previewCaption");
 const paintFrame = document.getElementById("jspaint");
+const paintShell = document.querySelector(".paint-shell");
 
 function apiBase() {
   const raw =
@@ -48,6 +50,17 @@ function getMainCanvas() {
   const doc = paintDocument();
   if (!doc) return null;
   return doc.querySelector(".main-canvas");
+}
+
+function focusPaint() {
+  try {
+    paintFrame.focus();
+    paintWindow()?.focus?.();
+    const canvas = getMainCanvas();
+    canvas?.focus?.();
+  } catch (_) {
+    /* ignore */
+  }
 }
 
 function waitForPaintReady(timeoutMs = 45000) {
@@ -256,7 +269,7 @@ async function sendDrawing() {
   form.append("name", name);
 
   sendBtn.disabled = true;
-  setAppStatus("Sending…");
+  setAppStatus("Sending to Taco…");
 
   try {
     const res = await fetch(`${base}/api/upload`, {
@@ -269,7 +282,7 @@ async function sendDrawing() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const previewNote = data.previewUrl ? "" : " (Worker will synthesize preview)";
-    setAppStatus(`Sent! Thanks, ${name} (${w}×${h})${previewNote}`, "ok");
+    setAppStatus(`Sent to Taco! Thanks, ${name} (${w}×${h})${previewNote}`, "ok");
     try {
       await loadLibrary();
     } catch (_) {
@@ -283,10 +296,20 @@ async function sendDrawing() {
   }
 }
 
-function makeBlankBuddyFile() {
-  // Comfortable drawing size; Send still letterboxes to TARGET_W×TARGET_H.
-  const w = 480;
-  const h = 384;
+/** Size the document to nearly fill the iframe (less grey letterbox). */
+function preferredCanvasSize() {
+  const rect = paintFrame.getBoundingClientRect();
+  // Leave room for toolbox (~56), color box (~48), menus (~28), status (~22)
+  const w = Math.max(TARGET_W, Math.floor(rect.width - 72));
+  const h = Math.max(TARGET_H, Math.floor(rect.height - 110));
+  return {
+    w: Math.min(Math.max(w, TARGET_W), 1400),
+    h: Math.min(Math.max(h, TARGET_H), 1000),
+  };
+}
+
+function makeBlankBuddyFile(size) {
+  const { w, h } = size || preferredCanvasSize();
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -304,15 +327,33 @@ function makeBlankBuddyFile() {
   });
 }
 
-async function openBlankBuddy(win) {
+async function openBlankBuddy(win, size) {
   if (typeof win.open_from_file !== "function") {
     throw new Error("Paint open API missing");
   }
-  const file = await makeBlankBuddyFile();
+  const file = await makeBlankBuddyFile(size);
   win.open_from_file(file);
 }
 
-async function newPicture() {
+function paintUndo() {
+  const win = paintWindow();
+  if (!win) {
+    setAppStatus("Paint is still loading…", "error");
+    return;
+  }
+  try {
+    if (typeof win.undo === "function") {
+      win.undo();
+      focusPaint();
+      return;
+    }
+  } catch (err) {
+    console.warn(err);
+  }
+  setAppStatus("Undo unavailable — tap the canvas, then try again.", "error");
+}
+
+async function resetDrawing() {
   const win = paintWindow();
   if (!win) {
     setAppStatus("Paint is still loading…", "error");
@@ -320,31 +361,78 @@ async function newPicture() {
   }
   try {
     await openBlankBuddy(win);
-    setAppStatus("New picture.");
+    setAppStatus("Drawing reset.");
+    focusPaint();
   } catch (err) {
     console.warn(err);
     const canvas = getMainCanvas();
     if (!canvas) {
-      setAppStatus("Could not start a new picture.", "error");
+      setAppStatus("Could not reset drawing.", "error");
       return;
     }
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     setAppStatus("Canvas cleared.");
+    focusPaint();
   }
 }
 
-async function ensureBuddyCanvas(_win) {
-  // Drawing canvas can be any size; Send scales to 160×128 for the buddy.
-  return;
+async function ensureBuddyCanvas(win) {
+  try {
+    await openBlankBuddy(win, preferredCanvasSize());
+  } catch (err) {
+    console.warn("Could not size canvas to shell", err);
+  }
 }
+
+function isTypingTarget(el) {
+  if (!el || !(el instanceof Element)) return false;
+  const tag = el.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  return false;
+}
+
+// Parent-page Ctrl/Cmd+Z must reach jspaint (iframe focus often lost after Name field).
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (isTypingTarget(e.target)) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toUpperCase();
+    if (k !== "Z" && k !== "Y") return;
+    const win = paintWindow();
+    if (!win) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      if (k === "Y" || (k === "Z" && e.shiftKey)) {
+        if (typeof win.redo === "function") win.redo();
+      } else if (typeof win.undo === "function") {
+        win.undo();
+      }
+      focusPaint();
+    } catch (err) {
+      console.warn(err);
+    }
+  },
+  true
+);
+
+paintShell?.addEventListener("pointerdown", () => {
+  // Keep keyboard shortcuts going to Paint after interacting with the shell.
+  setTimeout(focusPaint, 0);
+});
 
 sendBtn.addEventListener("click", () => {
   sendDrawing();
 });
 clearBtn.addEventListener("click", () => {
-  newPicture();
+  resetDrawing();
+});
+undoBtn.addEventListener("click", () => {
+  paintUndo();
 });
 refreshLibraryBtn.addEventListener("click", () => {
   loadLibrary();
@@ -354,7 +442,8 @@ setAppStatus("Loading Paint…");
 waitForPaintReady()
   .then(async ({ win }) => {
     await ensureBuddyCanvas(win);
-    setAppStatus("Ready — all Paint tools work. Name + Send when done.");
+    focusPaint();
+    setAppStatus("Ready — Undo / Reset / Send to Taco when done.");
   })
   .catch((err) => {
     console.error(err);
