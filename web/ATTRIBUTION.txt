@@ -1,0 +1,2 @@
+JS Paint (https://github.com/1j01/jspaint) by Isaiah Odhner is included under the MIT License.
+See THIRD_PARTY_JSPAINT_LICENSE.txt and jspaint/LICENSE.txt.

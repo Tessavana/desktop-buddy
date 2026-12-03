@@ -1,49 +1,12 @@
 const TARGET_W = 160;
 const TARGET_H = 128;
 const MAGIC = "DBUDY1";
+const DEFAULT_API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
 
-const COLORS = [
-  "#000000", "#808080", "#800000", "#808000", "#008000", "#008080", "#000080",
-  "#800080", "#808040", "#004040", "#0080ff", "#004080", "#8000ff", "#804000",
-  "#ffffff", "#c0c0c0", "#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff",
-  "#ff00ff", "#ffff80", "#00ff80", "#80ffff", "#8080ff", "#ff0080", "#ff8040",
-];
-
-const HELP = {
-  "select-free": "Drags a free-form selection area around part of the picture.",
-  "select-rect": "Drags a rectangular selection area.",
-  eraser: "Erases an area of the picture using the selected background color.",
-  fill: "Fills an area with the selected drawing color.",
-  eyedropper: "Picks up a color from the picture for drawing.",
-  zoom: "Changes the magnification.",
-  pencil: "Draws a free-form line one pixel wide.",
-  brush: "Draws using a brush with the selected shape and size.",
-  spray: "Draws using an airbrush of the selected size.",
-  text: "Inserts text into the picture.",
-  line: "Draws a straight line with the selected line width.",
-  curve: "Draws a curved line.",
-  rect: "Draws a rectangle with the selected fill style.",
-  polygon: "Draws a polygon with the selected fill style.",
-  ellipse: "Draws an ellipse with the selected fill style.",
-  roundrect: "Draws a rounded rectangle.",
-};
-
-const LIVE_TOOLS = new Set([
-  "pencil", "brush", "eraser", "fill", "eyedropper", "spray", "line", "rect", "ellipse",
-]);
-
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d", { willReadFrequently: true });
-const paletteEl = document.getElementById("palette");
-const fgSwatch = document.getElementById("fgSwatch");
-const bgSwatch = document.getElementById("bgSwatch");
 const drawerName = document.getElementById("drawerName");
 const sendBtn = document.getElementById("send");
 const clearBtn = document.getElementById("clearCanvas");
 const statusEl = document.getElementById("status");
-const statusHelp = document.getElementById("statusHelp");
-const statusCoords = document.getElementById("statusCoords");
-const statusSize = document.getElementById("statusSize");
 const libraryGrid = document.getElementById("libraryGrid");
 const libraryEmpty = document.getElementById("libraryEmpty");
 const libraryStatus = document.getElementById("libraryStatus");
@@ -51,21 +14,7 @@ const refreshLibraryBtn = document.getElementById("refreshLibrary");
 const previewDialog = document.getElementById("previewDialog");
 const previewImg = document.getElementById("previewImg");
 const previewCaption = document.getElementById("previewCaption");
-const toolButtons = [...document.querySelectorAll(".tool[data-tool]")];
-const sizeButtons = [...document.querySelectorAll(".opt-line")];
-
-let tool = "pencil";
-let color = "#000000";
-let bgColor = "#ffffff";
-let lineSize = 1;
-let drawing = false;
-let lastX = 0;
-let lastY = 0;
-let startX = 0;
-let startY = 0;
-let snapshot = null;
-
-const DEFAULT_API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
+const paintFrame = document.getElementById("jspaint");
 
 function apiBase() {
   const raw =
@@ -79,244 +28,46 @@ function setAppStatus(text, kind = "") {
   statusEl.className = kind;
 }
 
-function setHelp(toolName) {
-  statusHelp.textContent = HELP[toolName] || "For Help, click Help Topics on the Help Menu.";
-}
-
-function clearCanvas() {
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
-function selectTool(next) {
-  tool = next;
-  toolButtons.forEach((btn) => {
-    const on = btn.dataset.tool === tool;
-    btn.classList.toggle("active", on);
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-  setHelp(tool);
-  if (!LIVE_TOOLS.has(tool)) {
-    setAppStatus("That tool is for looks — try Pencil, Brush, Eraser, or Fill.");
-  } else {
-    setAppStatus("");
-  }
-}
-
-function selectSize(size) {
-  lineSize = Number(size) || 1;
-  sizeButtons.forEach((el) => {
-    el.classList.toggle("active", Number(el.dataset.size) === lineSize);
-  });
-}
-
-function pointerPos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  return {
-    x: (e.clientX - rect.left) * scaleX,
-    y: (e.clientY - rect.top) * scaleY,
-  };
-}
-
-function strokeWidth() {
-  if (tool === "brush") return 4 + lineSize * 3;
-  if (tool === "eraser") return 8 + lineSize * 4;
-  if (tool === "spray") return 8 + lineSize * 4;
-  if (tool === "line" || tool === "rect" || tool === "ellipse") return lineSize;
-  return Math.max(1, lineSize);
-}
-
-function strokeStyle() {
-  return tool === "eraser" ? bgColor : color;
-}
-
-function paintLine(x0, y0, x1, y1) {
-  ctx.strokeStyle = strokeStyle();
-  ctx.lineWidth = strokeWidth();
-  ctx.lineCap = tool === "pencil" ? "butt" : "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
-}
-
-function sprayAt(x, y) {
-  const radius = strokeWidth();
-  ctx.fillStyle = color;
-  for (let i = 0; i < 18; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random() * radius;
-    ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
-  }
-}
-
-function pickColor(x, y) {
-  const px = Math.max(0, Math.min(canvas.width - 1, Math.floor(x)));
-  const py = Math.max(0, Math.min(canvas.height - 1, Math.floor(y)));
-  const data = ctx.getImageData(px, py, 1, 1).data;
-  const hex =
-    "#" + [data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, "0")).join("");
-  color = hex;
-  fgSwatch.style.background = hex;
-}
-
-function hexToRgb(hex) {
-  const n = hex.replace("#", "");
-  const v = parseInt(n.length === 3 ? n.split("").map((c) => c + c).join("") : n, 16);
-  return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
-}
-
-function colorsMatch(a, b) {
-  return a.r === b.r && a.g === b.g && a.b === b.b;
-}
-
-function floodFill(sx, sy, fillHex) {
-  const fill = hexToRgb(fillHex);
-  const { width, height } = canvas;
-  const image = ctx.getImageData(0, 0, width, height);
-  const data = image.data;
-  const x0 = Math.floor(sx);
-  const y0 = Math.floor(sy);
-  if (x0 < 0 || y0 < 0 || x0 >= width || y0 >= height) return;
-
-  const idx = (x0 + y0 * width) * 4;
-  const target = { r: data[idx], g: data[idx + 1], b: data[idx + 2] };
-  if (colorsMatch(target, fill)) return;
-
-  const stack = [[x0, y0]];
-  const seen = new Uint8Array(width * height);
-
-  while (stack.length) {
-    const [x, y] = stack.pop();
-    const i = x + y * width;
-    if (seen[i]) continue;
-    seen[i] = 1;
-    const p = i * 4;
-    if (!colorsMatch({ r: data[p], g: data[p + 1], b: data[p + 2] }, target)) continue;
-    data[p] = fill.r;
-    data[p + 1] = fill.g;
-    data[p + 2] = fill.b;
-    data[p + 3] = 255;
-    if (x > 0) stack.push([x - 1, y]);
-    if (x + 1 < width) stack.push([x + 1, y]);
-    if (y > 0) stack.push([x, y - 1]);
-    if (y + 1 < height) stack.push([x, y + 1]);
-  }
-
-  ctx.putImageData(image, 0, 0);
-}
-
-function saveSnapshot() {
-  snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-function restoreSnapshot() {
-  if (snapshot) ctx.putImageData(snapshot, 0, 0);
-}
-
-function drawShapePreview(x, y) {
-  restoreSnapshot();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = strokeWidth();
-  ctx.lineCap = "butt";
-  if (tool === "line") {
-    ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-  } else if (tool === "rect") {
-    ctx.strokeRect(
-      Math.min(startX, x),
-      Math.min(startY, y),
-      Math.abs(x - startX),
-      Math.abs(y - startY)
-    );
-  } else if (tool === "ellipse") {
-    const rx = Math.abs(x - startX) / 2;
-    const ry = Math.abs(y - startY) / 2;
-    const cx = (startX + x) / 2;
-    const cy = (startY + y) / 2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.max(rx, 0.5), Math.max(ry, 0.5), 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  statusSize.textContent = `${Math.round(Math.abs(x - startX))} x ${Math.round(Math.abs(y - startY))}`;
-}
-
-function onPointerDown(e) {
-  if (e.pointerType === "touch" && e.isPrimary === false) return;
-  e.preventDefault();
-  canvas.setPointerCapture?.(e.pointerId);
-  const { x, y } = pointerPos(e);
-  statusCoords.textContent = `${Math.round(x)}, ${Math.round(y)}`;
-
-  if (!LIVE_TOOLS.has(tool)) return;
-
-  if (tool === "fill") {
-    floodFill(x, y, color);
-    return;
-  }
-  if (tool === "eyedropper") {
-    pickColor(x, y);
-    selectTool("pencil");
-    return;
-  }
-
-  drawing = true;
-  lastX = x;
-  lastY = y;
-  startX = x;
-  startY = y;
-
-  if (tool === "line" || tool === "rect" || tool === "ellipse") {
-    saveSnapshot();
-    return;
-  }
-  if (tool === "spray") {
-    sprayAt(x, y);
-    return;
-  }
-  paintLine(x, y, x, y);
-}
-
-function onPointerMove(e) {
-  const { x, y } = pointerPos(e);
-  statusCoords.textContent = `${Math.round(x)}, ${Math.round(y)}`;
-  if (!drawing) return;
-  e.preventDefault();
-
-  if (tool === "line" || tool === "rect" || tool === "ellipse") {
-    drawShapePreview(x, y);
-    return;
-  }
-  if (tool === "spray") {
-    sprayAt(x, y);
-    lastX = x;
-    lastY = y;
-    return;
-  }
-  paintLine(lastX, lastY, x, y);
-  lastX = x;
-  lastY = y;
-}
-
-function onPointerUp(e) {
-  if (!drawing) return;
-  drawing = false;
-  const { x, y } = pointerPos(e);
-  if (tool === "line" || tool === "rect" || tool === "ellipse") {
-    drawShapePreview(x, y);
-    snapshot = null;
-  }
-  statusSize.textContent = "";
+function paintWindow() {
   try {
-    canvas.releasePointerCapture?.(e.pointerId);
+    return paintFrame.contentWindow;
   } catch (_) {
-    /* ignore */
+    return null;
   }
+}
+
+function paintDocument() {
+  try {
+    return paintFrame.contentDocument;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getMainCanvas() {
+  const doc = paintDocument();
+  if (!doc) return null;
+  return doc.querySelector(".main-canvas");
+}
+
+function waitForPaintReady(timeoutMs = 45000) {
+  const start = Date.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      const win = paintWindow();
+      const canvas = getMainCanvas();
+      if (win && win.systemHooks && canvas && canvas.width > 0) {
+        resolve({ win, canvas });
+        return;
+      }
+      if (Date.now() - start > timeoutMs) {
+        reject(new Error("Paint took too long to load. Refresh and try again."));
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
 }
 
 function fitContain(srcW, srcH, maxW, maxH) {
@@ -350,15 +101,15 @@ function encodeRgb565(imageData, w, h) {
   return out;
 }
 
-function buildPayloadCanvases() {
-  const { w, h } = fitContain(canvas.width, canvas.height, TARGET_W, TARGET_H);
+function buildPayloadCanvases(sourceCanvas) {
+  const { w, h } = fitContain(sourceCanvas.width, sourceCanvas.height, TARGET_W, TARGET_H);
   const off = document.createElement("canvas");
   off.width = w;
   off.height = h;
   const octx = off.getContext("2d", { willReadFrequently: true });
   octx.fillStyle = "#ffffff";
   octx.fillRect(0, 0, w, h);
-  octx.drawImage(canvas, 0, 0, w, h);
+  octx.drawImage(sourceCanvas, 0, 0, w, h);
   const imageData = octx.getImageData(0, 0, w, h);
   return { payload: encodeRgb565(imageData, w, h), previewCanvas: off, w, h };
 }
@@ -371,13 +122,9 @@ function canvasToPngBlob(sourceCanvas) {
           resolve(blob);
           return;
         }
-        // Fallback for picky browsers
         try {
           const dataUrl = sourceCanvas.toDataURL("image/png");
-          fetch(dataUrl)
-            .then((r) => r.blob())
-            .then(resolve)
-            .catch(reject);
+          fetch(dataUrl).then((r) => r.blob()).then(resolve).catch(reject);
         } catch (err) {
           reject(err);
         }
@@ -442,11 +189,14 @@ async function loadLibrary() {
       btn.querySelector(".lib-name").textContent = d.name || "untitled";
       btn.querySelector(".lib-date").textContent = formatWhen(d.uploaded);
       btn.querySelector("img").addEventListener("error", (ev) => {
-        ev.target.replaceWith(Object.assign(document.createElement("div"), {
-          className: "lib-missing",
-          textContent: "No preview",
-          style: "aspect-ratio:4/5;display:grid;place-items:center;background:#fff;border:1px inset #808080;font-size:10px;color:#808080;",
-        }));
+        ev.target.replaceWith(
+          Object.assign(document.createElement("div"), {
+            className: "lib-missing",
+            textContent: "No preview",
+            style:
+              "aspect-ratio:5/4;display:grid;place-items:center;background:#fff;border:1px inset #808080;font-size:10px;color:#808080;",
+          })
+        );
       });
       btn.addEventListener("click", () => {
         previewImg.src = previewSrc;
@@ -480,7 +230,13 @@ async function sendDrawing() {
     return;
   }
 
-  const { payload, previewCanvas, w, h } = buildPayloadCanvases();
+  const canvas = getMainCanvas();
+  if (!canvas) {
+    setAppStatus("Paint is still loading…", "error");
+    return;
+  }
+
+  const { payload, previewCanvas, w, h } = buildPayloadCanvases(canvas);
   let previewBlob;
   try {
     previewBlob = await canvasToPngBlob(previewCanvas);
@@ -527,72 +283,82 @@ async function sendDrawing() {
   }
 }
 
-COLORS.forEach((hex) => {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "color";
-  btn.style.background = hex;
-  btn.title = hex;
-  btn.setAttribute("aria-label", `Color ${hex}`);
-  btn.addEventListener("click", () => {
-    color = hex;
-    fgSwatch.style.background = hex;
-  });
-  btn.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    bgColor = hex;
-    bgSwatch.style.background = hex;
-  });
-  let pressTimer = null;
-  btn.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
-    pressTimer = setTimeout(() => {
-      bgColor = hex;
-      bgSwatch.style.background = hex;
-      pressTimer = null;
-    }, 450);
-  });
-  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
-    btn.addEventListener(ev, () => {
-      if (pressTimer) {
-        clearTimeout(pressTimer);
-        pressTimer = null;
+function makeBlankBuddyFile() {
+  // Comfortable drawing size; Send still letterboxes to TARGET_W×TARGET_H.
+  const w = 480;
+  const h = 384;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  return new Promise((resolve, reject) => {
+    c.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error("Could not create blank picture"));
+        return;
       }
-    });
+      resolve(new File([blob], "untitled.png", { type: "image/png" }));
+    }, "image/png");
   });
-  paletteEl.appendChild(btn);
+}
+
+async function openBlankBuddy(win) {
+  if (typeof win.open_from_file !== "function") {
+    throw new Error("Paint open API missing");
+  }
+  const file = await makeBlankBuddyFile();
+  win.open_from_file(file);
+}
+
+async function newPicture() {
+  const win = paintWindow();
+  if (!win) {
+    setAppStatus("Paint is still loading…", "error");
+    return;
+  }
+  try {
+    await openBlankBuddy(win);
+    setAppStatus("New picture.");
+  } catch (err) {
+    console.warn(err);
+    const canvas = getMainCanvas();
+    if (!canvas) {
+      setAppStatus("Could not start a new picture.", "error");
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    setAppStatus("Canvas cleared.");
+  }
+}
+
+async function ensureBuddyCanvas(_win) {
+  // Drawing canvas can be any size; Send scales to 160×128 for the buddy.
+  return;
+}
+
+sendBtn.addEventListener("click", () => {
+  sendDrawing();
 });
-
-fgSwatch.style.background = color;
-bgSwatch.style.background = bgColor;
-
-toolButtons.forEach((btn) => {
-  btn.addEventListener("click", () => selectTool(btn.dataset.tool));
-  btn.addEventListener("mouseenter", () => setHelp(btn.dataset.tool));
-});
-
-sizeButtons.forEach((el) => {
-  el.addEventListener("click", () => selectSize(el.dataset.size));
-});
-
-canvas.addEventListener("pointerdown", onPointerDown);
-canvas.addEventListener("pointermove", onPointerMove);
-canvas.addEventListener("pointerup", onPointerUp);
-canvas.addEventListener("pointercancel", onPointerUp);
-canvas.addEventListener("pointerleave", (e) => {
-  if (drawing) onPointerUp(e);
-  statusCoords.textContent = "";
-});
-
-sendBtn.addEventListener("click", sendDrawing);
 clearBtn.addEventListener("click", () => {
-  clearCanvas();
-  setAppStatus("Canvas cleared");
+  newPicture();
 });
-refreshLibraryBtn.addEventListener("click", () => loadLibrary());
+refreshLibraryBtn.addEventListener("click", () => {
+  loadLibrary();
+});
 
-clearCanvas();
-selectTool("pencil");
-selectSize(1);
-setAppStatus("Draw something, enter your name, then Send.");
+setAppStatus("Loading Paint…");
+waitForPaintReady()
+  .then(async ({ win }) => {
+    await ensureBuddyCanvas(win);
+    setAppStatus("Ready — all Paint tools work. Name + Send when done.");
+  })
+  .catch((err) => {
+    console.error(err);
+    setAppStatus(err.message || "Paint failed to load", "error");
+  });
+
 loadLibrary();

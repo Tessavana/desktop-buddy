@@ -2,7 +2,7 @@
 
 Kids draw at home. Taco’s desk buddy shows it at the office.
 
-**Taco’s Paint** is a classic Windows Paint–style page on the phone or laptop. Someone draws, types a name, hits **Send**. A small Wi-Fi screen on the desk — a Seeed XIAO ESP32-C6 with a landscape **160×128** ST7735 — shows the picture with the drawer’s name underneath. Twist the rotary encoder to carousel drawings; press it to power the display on/off (cloud sync is automatic every 30s).
+**Taco’s Paint** embeds [JS Paint](https://github.com/1j01/jspaint) (MIT) — a full classic MS Paint remake — on the phone or laptop. Someone draws with real brushes/shapes/effects, types a name, hits **Send**. A small Wi-Fi screen on the desk — a Seeed XIAO ESP32-C6 with a landscape **160×128** ST7735 — shows the picture with the drawer’s name underneath. Twist the rotary encoder to carousel drawings; press it to power the display on/off (cloud sync is automatic every 30s).
 
 Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)
 
@@ -34,11 +34,11 @@ Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavan
 **At home**
 
 1. Open [Taco’s Paint](https://tessavana.github.io/desktop-buddy/).  
-2. Draw (pencil, brush, eraser, fill, and friends).  
+2. Draw with the full Paint toolbox (Send scales to **160×128** for the buddy).  
 3. Enter a **Name**, tap **Send**.  
 4. Scroll **Taco’s gallery** to see everything created (name, thumbnail, date).
 
-No family code, no login, no file picker — drawing on the canvas is the point.
+No family code, no login — drawing is the point. Tools come from JS Paint; see `web/ATTRIBUTION.txt`.
 
 Upload is near-instant once the Worker is up to date. The gallery needs `GET /api/drawings` on that Worker (see deploy below).
 
@@ -71,7 +71,7 @@ SSID for this project: **wifi-iot** (password only in local `secrets.h` — neve
 ```
 firmware/wifi_mac_test/    # MAC + Wi-Fi smoke test
 firmware/desktop_buddy/    # Full buddy firmware
-web/                       # Taco’s Paint + gallery (GitHub Pages)
+web/                       # Taco’s Paint shell + vendored JS Paint + gallery (GitHub Pages)
 backend/cloudflare-worker  # Upload / gallery / device API
 ```
 
