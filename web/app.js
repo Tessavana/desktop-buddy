@@ -1,7 +1,6 @@
-const TARGET_W = 128;
-const TARGET_H = 160;
+const TARGET_W = 160;
+const TARGET_H = 128;
 const MAGIC = "DBUDY1";
-// Pages deploy bump (re-trigger after Actions artifact race).
 
 const COLORS = [
   "#000000", "#808080", "#800000", "#808000", "#008000", "#008080", "#000080",

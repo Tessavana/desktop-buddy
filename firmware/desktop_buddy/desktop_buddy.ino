@@ -7,6 +7,9 @@
  *   - ArduinoJson (v7)
  *
  * Copy secrets.h.example -> secrets.h before building.
+ *
+ * Landscape TFT (160×128). Knob turns = carousel. Knob press = power.
+ * Cloud sync is timer-only (POLL_INTERVAL_MS).
  */
 
 #include <WiFi.h>
@@ -31,13 +34,15 @@ enum class UiState : uint8_t {
   NoDrawings,
   Showing,
   DownloadFailed,
-  WifiLost
+  WifiLost,
+  PowerOff
 };
 
 UiState uiState = UiState::Boot;
 String statusDetail;
 
 String drawingIds[MAX_DRAWINGS];
+String drawingNames[MAX_DRAWINGS];
 int drawingCount = 0;
 int currentIndex = 0;
 
@@ -47,6 +52,7 @@ volatile bool btnPressed = false;
 uint32_t lastPollMs = 0;
 uint32_t lastWifiAttemptMs = 0;
 bool wifiWasConnected = false;
+bool displayOff = false;
 
 // --- UI helpers ---
 void paintStatus(const char* title, const char* line2 = "", const char* line3 = "") {
@@ -54,18 +60,21 @@ void paintStatus(const char* title, const char* line2 = "", const char* line3 = 
   tft.setTextWrap(true);
   tft.setTextColor(ST77XX_CYAN);
   tft.setTextSize(1);
-  tft.setCursor(4, 10);
+  tft.setCursor(4, 8);
   tft.println(title);
   tft.setTextColor(ST77XX_WHITE);
-  tft.setCursor(4, 36);
+  tft.setCursor(4, 28);
   tft.println(line2);
-  tft.setCursor(4, 56);
+  tft.setCursor(4, 48);
   tft.println(line3);
 }
 
 void setState(UiState s, const String& detail = "") {
   uiState = s;
   statusDetail = detail;
+  if (displayOff && s != UiState::PowerOff) {
+    return;
+  }
   switch (s) {
     case UiState::Boot:
       paintStatus("Taco Buddy", "Booting...");
@@ -77,7 +86,7 @@ void setState(UiState s, const String& detail = "") {
       paintStatus("Online", WiFi.localIP().toString().c_str(), detail.c_str());
       break;
     case UiState::NoDrawings:
-      paintStatus("No drawings yet", "Send from Taco Paint", "Press knob to sync");
+      paintStatus("No drawings yet", "Send from Taco Paint", "Auto-sync every 30s");
       break;
     case UiState::DownloadFailed:
       paintStatus("Download failed", detail.c_str(), "Check DEVICE_TOKEN");
@@ -85,8 +94,28 @@ void setState(UiState s, const String& detail = "") {
     case UiState::WifiLost:
       paintStatus("WIFI FAIL", "Allowlist this MAC:", detail.c_str());
       break;
+    case UiState::PowerOff:
+      break;
     case UiState::Showing:
       break;
+  }
+}
+
+void enterPowerOff() {
+  displayOff = true;
+  uiState = UiState::PowerOff;
+  tft.fillScreen(ST77XX_BLACK);
+  // Best-effort blank; many ST7735 boards hard-wire BL to 3V3.
+  Serial.println("Display power-off (blank). Press knob to wake.");
+}
+
+void wakeFromPowerOff() {
+  displayOff = false;
+  Serial.println("Display wake");
+  if (drawingCount > 0) {
+    // showDrawingAt defined below
+  } else {
+    setState(UiState::Online, "Waking...");
   }
 }
 
@@ -146,13 +175,29 @@ bool loadManifest() {
   if (err) {
     return false;
   }
-  JsonArray arr = doc["ids"].as<JsonArray>();
-  for (JsonVariant v : arr) {
-    if (drawingCount >= MAX_DRAWINGS) {
-      break;
+
+  if (doc["items"].is<JsonArray>()) {
+    JsonArray items = doc["items"].as<JsonArray>();
+    for (JsonVariant v : items) {
+      if (drawingCount >= MAX_DRAWINGS) break;
+      const char* id = v["id"];
+      if (!id) continue;
+      drawingIds[drawingCount] = String(id);
+      const char* name = v["name"];
+      drawingNames[drawingCount] = name ? String(name) : String("");
+      drawingCount++;
     }
-    drawingIds[drawingCount++] = String(v.as<const char*>());
+  } else {
+    // Legacy: { "ids": ["..."] }
+    JsonArray arr = doc["ids"].as<JsonArray>();
+    for (JsonVariant v : arr) {
+      if (drawingCount >= MAX_DRAWINGS) break;
+      drawingIds[drawingCount] = String(v.as<const char*>());
+      drawingNames[drawingCount] = "";
+      drawingCount++;
+    }
   }
+
   if (currentIndex >= drawingCount) {
     currentIndex = drawingCount > 0 ? drawingCount - 1 : 0;
   }
@@ -161,9 +206,11 @@ bool loadManifest() {
 
 bool saveManifest() {
   JsonDocument doc;
-  JsonArray arr = doc["ids"].to<JsonArray>();
+  JsonArray items = doc["items"].to<JsonArray>();
   for (int i = 0; i < drawingCount; i++) {
-    arr.add(drawingIds[i]);
+    JsonObject o = items.add<JsonObject>();
+    o["id"] = drawingIds[i];
+    o["name"] = drawingNames[i];
   }
   File f = LittleFS.open(MANIFEST_PATH, "w");
   if (!f) {
@@ -174,7 +221,37 @@ bool saveManifest() {
   return true;
 }
 
-bool showDrawingAt(int index) {
+void drawCaption(int index) {
+  tft.fillRect(0, TFT_HEIGHT - CAPTION_H, TFT_WIDTH, CAPTION_H, ST77XX_BLACK);
+  tft.setTextColor(ST77XX_WHITE);
+  tft.setTextSize(1);
+  tft.setCursor(2, TFT_HEIGHT - CAPTION_H + 2);
+  String name = drawingNames[index];
+  if (name.isEmpty()) name = "untitled";
+  if (name.length() > 18) {
+    name = name.substring(0, 17) + ".";
+  }
+  tft.printf("%d/%d %s", index + 1, drawingCount, name.c_str());
+}
+
+void carouselWipe(int direction) {
+  // Brief old-school horizontal wipe (direction: -1 left, +1 right)
+  const int step = 16;
+  if (direction >= 0) {
+    for (int x = 0; x < TFT_WIDTH; x += step) {
+      tft.fillRect(x, 0, step, TFT_HEIGHT - CAPTION_H, ST77XX_BLACK);
+      delay(4);
+    }
+  } else {
+    for (int x = TFT_WIDTH - step; x >= 0; x -= step) {
+      tft.fillRect(x, 0, step, TFT_HEIGHT - CAPTION_H, ST77XX_BLACK);
+      delay(4);
+    }
+  }
+}
+
+bool showDrawingAt(int index, int slideDir = 0) {
+  if (displayOff) return false;
   if (drawingCount <= 0 || index < 0 || index >= drawingCount) {
     setState(UiState::NoDrawings);
     return false;
@@ -195,32 +272,65 @@ bool showDrawingAt(int index) {
   uint16_t w = 0, h = 0;
   f.read((uint8_t*)&w, 2);
   f.read((uint8_t*)&h, 2);
-  if (w == 0 || h == 0 || w > TFT_WIDTH || h > TFT_HEIGHT) {
+  // Allow legacy portrait and new landscape payloads (max 160 on either side).
+  if (w == 0 || h == 0 || w > 160 || h > 160) {
     f.close();
     setState(UiState::DownloadFailed, "Bad size");
     return false;
   }
 
-  const int x0 = (TFT_WIDTH - w) / 2;
-  const int y0 = (TFT_HEIGHT - h) / 2;
-  tft.fillScreen(ST77XX_BLACK);
+  const int viewH = TFT_HEIGHT - CAPTION_H;
+  // Letterbox into landscape view while preserving aspect ratio.
+  const float sx = (float)TFT_WIDTH / (float)w;
+  const float sy = (float)viewH / (float)h;
+  const float scale = (sx < sy) ? sx : sy;
+  int dw = (int)(w * scale);
+  int dh = (int)(h * scale);
+  if (dw < 1) dw = 1;
+  if (dh < 1) dh = 1;
+  // Prefer 1:1 letterbox when it already fits.
+  if (w <= TFT_WIDTH && h <= viewH) {
+    dw = w;
+    dh = h;
+  }
+  const int x0 = (TFT_WIDTH - dw) / 2;
+  const int y0 = (viewH - dh) / 2;
 
-  // Stream rows to limit RAM use
-  uint16_t row[TFT_WIDTH];
-  for (uint16_t y = 0; y < h; y++) {
+  if (slideDir != 0) {
+    carouselWipe(slideDir);
+  } else {
+    tft.fillRect(0, 0, TFT_WIDTH, viewH, ST77XX_BLACK);
+  }
+
+  // Stream source rows; for non-1:1 we only support 1:1 letterbox for RAM simplicity.
+  // If scaled down needed, nearest-neighbor skip rows/cols.
+  uint16_t row[160];
+  for (uint16_t sy = 0; sy < h; sy++) {
     const size_t need = w * 2;
     if (f.read((uint8_t*)row, need) != need) {
       break;
     }
-    tft.drawRGBBitmap(x0, y0 + y, row, w, 1);
+    // Map source y -> dest y
+    int dy = y0 + (int)((sy * dh) / h);
+    int dyNext = y0 + (int)(((sy + 1) * dh) / h);
+    if (dyNext <= dy) dyNext = dy + 1;
+    for (int yy = dy; yy < dyNext && yy < y0 + dh; yy++) {
+      if (dw == w) {
+        tft.drawRGBBitmap(x0, yy, row, w, 1);
+      } else {
+        // Nearest-neighbor horizontal scale into a line buffer
+        uint16_t outRow[160];
+        for (int dx = 0; dx < dw; dx++) {
+          int sx = (dx * w) / dw;
+          outRow[dx] = row[sx];
+        }
+        tft.drawRGBBitmap(x0, yy, outRow, dw, 1);
+      }
+    }
   }
   f.close();
 
-  // Tiny index + sync hint
-  tft.fillRect(0, TFT_HEIGHT - 10, TFT_WIDTH, 10, ST77XX_BLACK);
-  tft.setTextColor(ST77XX_WHITE);
-  tft.setCursor(2, TFT_HEIGHT - 9);
-  tft.printf("%d/%d press=sync", index + 1, drawingCount);
+  drawCaption(index);
 
   uiState = UiState::Showing;
   currentIndex = index;
@@ -233,6 +343,7 @@ void pruneOldestIfNeeded() {
     LittleFS.remove(oldPath);
     for (int i = 1; i < drawingCount; i++) {
       drawingIds[i - 1] = drawingIds[i];
+      drawingNames[i - 1] = drawingNames[i];
     }
     drawingCount--;
     if (currentIndex > 0) {
@@ -241,28 +352,34 @@ void pruneOldestIfNeeded() {
   }
 }
 
-bool hasDrawingId(const String& id) {
+int indexOfDrawingId(const String& id) {
   for (int i = 0; i < drawingCount; i++) {
-    if (drawingIds[i] == id) {
-      return true;
-    }
+    if (drawingIds[i] == id) return i;
   }
-  return false;
+  return -1;
 }
 
-void addDrawingId(const String& id) {
-  if (hasDrawingId(id)) {
+void upsertDrawing(const String& id, const String& name) {
+  const int idx = indexOfDrawingId(id);
+  if (idx >= 0) {
+    if (name.length() && drawingNames[idx] != name) {
+      drawingNames[idx] = name;
+      saveManifest();
+    }
     return;
   }
   if (drawingCount < MAX_DRAWINGS) {
-    drawingIds[drawingCount++] = id;
+    drawingIds[drawingCount] = id;
+    drawingNames[drawingCount] = name;
+    drawingCount++;
   } else {
-    // Drop oldest
     LittleFS.remove(pathForId(drawingIds[0]));
     for (int i = 1; i < drawingCount; i++) {
       drawingIds[i - 1] = drawingIds[i];
+      drawingNames[i - 1] = drawingNames[i];
     }
     drawingIds[drawingCount - 1] = id;
+    drawingNames[drawingCount - 1] = name;
   }
   saveManifest();
 }
@@ -275,11 +392,12 @@ bool ensureWifi() {
   }
 
   const String mac = WiFi.macAddress();
-  // Always show MAC so IT allowlisting is obvious on failure / reconnect.
-  if (wifiWasConnected) {
-    setState(UiState::WifiLost, mac);
-  } else {
-    setState(UiState::Connecting, mac);
+  if (!displayOff) {
+    if (wifiWasConnected) {
+      setState(UiState::WifiLost, mac);
+    } else {
+      setState(UiState::Connecting, mac);
+    }
   }
 
   if (millis() - lastWifiAttemptMs < WIFI_RETRY_MS) {
@@ -306,7 +424,7 @@ bool ensureWifi() {
   }
 
   Serial.println("Wi-Fi connect failed");
-  setState(UiState::WifiLost, mac);
+  if (!displayOff) setState(UiState::WifiLost, mac);
   return false;
 }
 
@@ -319,7 +437,7 @@ struct HttpFileResult {
 HttpFileResult httpGetToFile(const String& url, const String& path) {
   HttpFileResult out;
   WiFiClientSecure client;
-  client.setInsecure();  // company MITM / simple setup; tighten later with root CA
+  client.setInsecure();
   HTTPClient http;
   http.setTimeout(HTTP_TIMEOUT_MS);
   http.setReuse(false);
@@ -343,7 +461,7 @@ HttpFileResult httpGetToFile(const String& url, const String& path) {
   }
 
   WiFiClient* stream = http.getStreamPtr();
-  const int contentLength = http.getSize();  // -1 if unknown
+  const int contentLength = http.getSize();
   uint8_t buf[512];
   const uint32_t started = millis();
   uint32_t lastDataMs = started;
@@ -377,7 +495,6 @@ HttpFileResult httpGetToFile(const String& url, const String& path) {
       continue;
     }
 
-    // No bytes available: stop if connection closed, or stall too long.
     if (!http.connected()) {
       break;
     }
@@ -394,14 +511,13 @@ HttpFileResult httpGetToFile(const String& url, const String& path) {
   if (timedOut || total < 12) {
     LittleFS.remove(path);
     if (timedOut && out.code == HTTP_CODE_OK) {
-      out.code = -2;  // stall/timeout while reading body
+      out.code = -2;
     }
     out.ok = false;
     out.bytes = total;
     return out;
   }
 
-  // Quick magic check so we don't keep corrupt files
   File check = LittleFS.open(path, "r");
   if (!check) {
     out.ok = false;
@@ -457,6 +573,7 @@ bool syncDrawings() {
   const String listUrl = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings";
   const HttpTextResult listed = httpGetString(listUrl);
   if (listed.body.isEmpty()) {
+    if (displayOff) return false;
     if (listed.code == 401 || listed.code == 403) {
       setState(UiState::DownloadFailed, "Auth HTTP " + String(listed.code));
     } else if (listed.code > 0) {
@@ -469,7 +586,7 @@ bool syncDrawings() {
 
   JsonDocument doc;
   if (deserializeJson(doc, listed.body)) {
-    setState(UiState::DownloadFailed, "Bad list JSON");
+    if (!displayOff) setState(UiState::DownloadFailed, "Bad list JSON");
     return false;
   }
 
@@ -479,36 +596,35 @@ bool syncDrawings() {
   String lastError;
   for (JsonVariant v : items) {
     const char* id = v["id"];
-    if (!id) {
-      continue;
-    }
+    if (!id) continue;
     const String sid = String(id);
+    String name = "";
+    if (v["name"].is<const char*>()) {
+      name = String(v["name"].as<const char*>());
+    }
     const String localPath = pathForId(sid);
-    if (LittleFS.exists(localPath) && hasDrawingId(sid)) {
+    if (LittleFS.exists(localPath) && indexOfDrawingId(sid) >= 0) {
+      upsertDrawing(sid, name);
       continue;
     }
     const String url = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings/" + sid;
     Serial.print("Downloading ");
     Serial.println(sid);
-    paintStatus("Downloading...", sid.c_str(), "press=sync later");
+    if (!displayOff) {
+      paintStatus("Downloading...", sid.c_str(), name.c_str());
+    }
     const HttpFileResult got = httpGetToFile(url, localPath);
     if (!got.ok) {
       LittleFS.remove(localPath);
       downloadError = true;
-      if (got.code == -2) {
-        lastError = "Timeout " + sid;
-      } else if (got.code == -3) {
-        lastError = "Corrupt " + sid;
-      } else if (got.code > 0) {
-        lastError = "HTTP " + String(got.code);
-      } else {
-        lastError = "Fail " + sid;
-      }
-      setState(UiState::DownloadFailed, lastError);
-      // Skip bad file; keep trying the rest
+      if (got.code == -2) lastError = "Timeout " + sid;
+      else if (got.code == -3) lastError = "Corrupt " + sid;
+      else if (got.code > 0) lastError = "HTTP " + String(got.code);
+      else lastError = "Fail " + sid;
+      if (!displayOff) setState(UiState::DownloadFailed, lastError);
       continue;
     }
-    addDrawingId(sid);
+    upsertDrawing(sid, name);
     downloadedAny = true;
   }
 
@@ -516,16 +632,17 @@ bool syncDrawings() {
   saveManifest();
   lastPollMs = millis();
 
+  if (displayOff) {
+    return !downloadError;
+  }
+
   if (drawingCount == 0) {
-    if (downloadError) {
-      setState(UiState::DownloadFailed, lastError);
-    } else {
-      setState(UiState::NoDrawings);
-    }
+    if (downloadError) setState(UiState::DownloadFailed, lastError);
+    else setState(UiState::NoDrawings);
     return !downloadError;
   }
   if (downloadedAny || uiState != UiState::Showing || downloadError) {
-    showDrawingAt(drawingCount - 1);  // newest
+    showDrawingAt(drawingCount - 1);
   }
   return !downloadError;
 }
@@ -543,35 +660,28 @@ void setup() {
 
   setupEncoder();
 
-  // Prefer a clean mount; on corruption (e.g. "Corrupted dir pair") format + remount.
   bool fsRepaired = false;
   if (!LittleFS.begin(false)) {
     Serial.println("LittleFS mount failed — formatting");
     LittleFS.end();
     delay(20);
     if (!LittleFS.format() || !LittleFS.begin(false)) {
-      // Last resort: begin(true) asks the FS to auto-format on mount failure
       LittleFS.end();
       if (!LittleFS.begin(true)) {
         paintStatus("FS error", "LittleFS mount failed", "Reflash / erase FS");
-        while (true) {
-          delay(1000);
-        }
+        while (true) delay(1000);
       }
     }
     fsRepaired = true;
   }
 
-  // Sanity: ensure drawings dir is usable; repair again if not.
   if (!LittleFS.mkdir(DRAWING_DIR) && !LittleFS.exists(DRAWING_DIR)) {
     Serial.println("LittleFS dir create failed — reformatting");
     LittleFS.end();
     delay(20);
     if (!LittleFS.format() || !LittleFS.begin(false)) {
       paintStatus("FS error", "Format failed");
-      while (true) {
-        delay(1000);
-      }
+      while (true) delay(1000);
     }
     LittleFS.mkdir(DRAWING_DIR);
     fsRepaired = true;
@@ -594,41 +704,41 @@ void setup() {
 }
 
 void loop() {
-  // Wi-Fi recovery (retry with MAC allowlist hint on screen)
   if (WiFi.status() != WL_CONNECTED) {
     ensureWifi();
   }
 
-  // Encoder navigation
+  // Knob press = power toggle (not sync)
+  if (btnPressed) {
+    btnPressed = false;
+    if (displayOff) {
+      wakeFromPowerOff();
+      if (drawingCount > 0) showDrawingAt(currentIndex);
+      else setState(UiState::NoDrawings);
+    } else {
+      enterPowerOff();
+    }
+  }
+
+  // Carousel while display is on
   int delta = 0;
   noInterrupts();
   delta = encDelta;
   encDelta = 0;
   interrupts();
-  if (delta != 0 && drawingCount > 0) {
-    // Detent often yields ±2; normalize to ±1 steps
+  if (!displayOff && delta != 0 && drawingCount > 0) {
     const int step = (delta > 0) ? 1 : -1;
     int next = currentIndex + step;
-    if (next < 0) {
-      next = drawingCount - 1;
-    }
-    if (next >= drawingCount) {
-      next = 0;
-    }
-    showDrawingAt(next);
+    if (next < 0) next = drawingCount - 1;
+    if (next >= drawingCount) next = 0;
+    showDrawingAt(next, step);
   }
 
-  // Button = immediate cloud sync
-  if (btnPressed) {
-    btnPressed = false;
-    setState(UiState::Online, "Syncing... press=sync");
-    syncDrawings();
-  }
-
-  // Periodic poll (30s demo default in config.h)
+  // Timer sync only
   if (WiFi.status() == WL_CONNECTED && millis() - lastPollMs >= POLL_INTERVAL_MS) {
     syncDrawings();
   }
 
-  delay(5);
+  // Light idle when screen is off
+  delay(displayOff ? 50 : 5);
 }

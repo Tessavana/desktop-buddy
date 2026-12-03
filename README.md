@@ -2,7 +2,7 @@
 
 Kids draw at home. Taco’s desk buddy shows it at the office.
 
-**Taco’s Paint** is a classic Windows Paint–style page on the phone or laptop. Someone draws, types a name, hits **Send**. A small Wi-Fi screen on the desk — a Seeed XIAO ESP32-C6 with a 128×160 TFT — picks up the picture. Twist the rotary encoder to browse drawings; press it to refresh from the cloud.
+**Taco’s Paint** is a classic Windows Paint–style page on the phone or laptop. Someone draws, types a name, hits **Send**. A small Wi-Fi screen on the desk — a Seeed XIAO ESP32-C6 with a landscape **160×128** ST7735 — shows the picture with the drawer’s name underneath. Twist the rotary encoder to carousel drawings; press it to power the display on/off (cloud sync is automatic every 30s).
 
 Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)
 
@@ -44,18 +44,21 @@ Upload is near-instant once the Worker is up to date. The gallery needs `GET /ap
 
 **At the desk**
 
+Landscape TFT (**160×128**). Drawings letterbox to fit; the drawer **name** shows under the picture.
+
 | On the screen | Meaning |
 |---|---|
 | Connecting Wi-Fi | Joining the network (shows MAC) |
 | Online | Connected; syncing |
-| No drawings yet | Empty — send from Paint, then **press knob to sync** |
-| `n/m press=sync` | Showing drawing *n* of *m*; press knob to pull now |
+| No drawings yet | Empty — send from Paint; auto-sync every 30s |
+| `n/m Name` | Carousel slide *n* of *m* with drawer name |
 | Download failed | Check `DEVICE_TOKEN` matches Wrangler secret |
 | WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
+| Black screen | Powered off — **press knob to wake** |
 
-- **Rotate** the encoder → previous / next drawing  
-- **Press** the encoder → **sync from the cloud immediately**  
-- Auto-poll every **30 seconds** (demo setting in `config.h`); Wi-Fi reconnects automatically  
+- **Rotate** the encoder → carousel previous / next (wraps)  
+- **Press** the encoder → **power on/off** (blank screen; not sync)  
+- Auto-poll every **30 seconds** for new drawings; Wi-Fi reconnects automatically  
 
 SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it).
 
@@ -85,7 +88,7 @@ Must deploy before gallery previews / device downloads work correctly:
 cd backend/cloudflare-worker && git pull && npx wrangler deploy
 ```
 
-Then hard-refresh the Paint page and **press the buddy knob** to sync.
+Then hard-refresh the Paint page. On the buddy, wait for the 30s poll (knob press is power, not sync).
 
 Reuse the same `DEVICE_TOKEN` already in Wrangler (`npx wrangler secret put DEVICE_TOKEN` only if unset). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
 
@@ -100,7 +103,7 @@ curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings   # must n
 2. Libraries: Adafruit GFX, Adafruit ST7735/ST7789, ArduinoJson  
 3. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h`  
 4. Set password for `wifi-iot`; keep `DEVICE_ID` = `office-buddy-1`, `API_BASE_URL` = the taco-buddy Worker, and **`DEVICE_TOKEN` identical to the Wrangler secret**  
-5. Flash `firmware/desktop_buddy/desktop_buddy.ino`  
-6. On the desk: wait until Online, then **press the encoder** to pull drawings now  
+5. Flash `firmware/desktop_buddy/desktop_buddy.ino` (+ `config.h`)  
+6. On the desk: wait until Online; new drawings arrive on the **30s poll**. Knob press blanks/wakes the screen. If the image looks mirrored, set `TFT_ROTATION` to `3` in `config.h`.  
 
 Do not commit `secrets.h` or Wi-Fi passwords.

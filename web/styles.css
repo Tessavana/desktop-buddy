@@ -332,7 +332,7 @@ body {
   cursor: crosshair;
   touch-action: none;
   width: 480px;
-  height: 360px;
+  height: 384px; /* 160×128 landscape ratio */
   max-width: none;
 }
 
@@ -534,7 +534,7 @@ body {
 
 .library-card img {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 5 / 4;
   object-fit: contain;
   background: #fff;
   border-top: 1px solid var(--shadow);
@@ -630,7 +630,7 @@ body {
   #canvas {
     width: min(480px, calc(100vw - 72px));
     height: auto;
-    aspect-ratio: 480 / 360;
+    aspect-ratio: 480 / 384;
   }
 
   .library-grid {

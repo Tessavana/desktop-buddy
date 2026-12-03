@@ -77,7 +77,8 @@ function isValidRgb565(buf) {
   const view = new DataView(buf);
   const w = view.getUint16(7, true);
   const h = view.getUint16(9, true);
-  if (w === 0 || h === 0 || w > 128 || h > 160) return false;
+  // Accept portrait (legacy 128×160) or landscape (160×128) payloads.
+  if (w === 0 || h === 0 || w > 160 || h > 160) return false;
   const expected = 11 + w * h * 2;
   return buf.byteLength === expected;
 }
