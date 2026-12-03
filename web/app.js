@@ -115,16 +115,34 @@ function encodeRgb565(imageData, w, h) {
 }
 
 function buildPayloadCanvases(sourceCanvas) {
-  const { w, h } = fitContain(sourceCanvas.width, sourceCanvas.height, TARGET_W, TARGET_H);
+  // Always emit exact buddy framebuffer size (160×128). Letterbox into it.
+  const w = TARGET_W;
+  const h = TARGET_H;
+  const { w: dw, h: dh } = fitContain(sourceCanvas.width, sourceCanvas.height, w, h);
   const off = document.createElement("canvas");
   off.width = w;
   off.height = h;
   const octx = off.getContext("2d", { willReadFrequently: true });
   octx.fillStyle = "#ffffff";
   octx.fillRect(0, 0, w, h);
-  octx.drawImage(sourceCanvas, 0, 0, w, h);
+  const x0 = Math.floor((w - dw) / 2);
+  const y0 = Math.floor((h - dh) / 2);
+  octx.drawImage(sourceCanvas, 0, 0, sourceCanvas.width, sourceCanvas.height, x0, y0, dw, dh);
   const imageData = octx.getImageData(0, 0, w, h);
-  return { payload: encodeRgb565(imageData, w, h), previewCanvas: off, w, h };
+  const payload = encodeRgb565(imageData, w, h);
+  // Guard: DBUDY1 + pad + LE dims + exact length (matches Worker isValidRgb565).
+  if (!(payload instanceof ArrayBuffer) || payload.byteLength !== 11 + w * h * 2) {
+    throw new Error("rgb565 encode size mismatch");
+  }
+  const check = new DataView(payload);
+  if (
+    String.fromCharCode(...new Uint8Array(payload).slice(0, 6)) !== MAGIC ||
+    check.getUint16(7, true) !== w ||
+    check.getUint16(9, true) !== h
+  ) {
+    throw new Error("rgb565 encode header mismatch");
+  }
+  return { payload, previewCanvas: off, w, h };
 }
 
 function canvasToPngBlob(sourceCanvas) {
@@ -280,7 +298,15 @@ async function sendDrawing() {
       body: form,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (!res.ok) {
+      const detail = data.detail ? ` (${data.detail.reason || ""}${data.detail.w ? ` ${data.detail.w}×${data.detail.h}` : ""})` : "";
+      let msg = data.error || `HTTP ${res.status}`;
+      if (String(msg).includes("Invalid rgb565")) {
+        msg += detail || "";
+        msg += " — Worker may need redeploy for 160×128 landscape.";
+      }
+      throw new Error(msg);
+    }
     const previewNote = data.previewUrl ? "" : " (Worker will synthesize preview)";
     setAppStatus(`Sent to Taco! Thanks, ${name} (${w}×${h})${previewNote}`, "ok");
     try {
