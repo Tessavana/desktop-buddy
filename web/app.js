@@ -390,7 +390,14 @@ async function loadLibrary() {
   try {
     const res = await fetch(`${base}/api/drawings`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(
+          "Gallery API missing — deploy Worker: cd backend/cloudflare-worker && git pull && npx wrangler deploy"
+        );
+      }
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
     const drawings = data.drawings || [];
     libraryGrid.innerHTML = "";
     if (!drawings.length) {
@@ -479,7 +486,11 @@ async function sendDrawing() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     setAppStatus(`Sent! Thanks, ${name} (${w}×${h})`, "ok");
-    await loadLibrary();
+    try {
+      await loadLibrary();
+    } catch (_) {
+      /* loadLibrary already reports gallery errors */
+    }
   } catch (err) {
     console.error(err);
     setAppStatus(err.message || "Upload failed", "error");

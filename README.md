@@ -36,9 +36,11 @@ Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavan
 1. Open [Taco’s Paint](https://tessavana.github.io/desktop-buddy/).  
 2. Draw (pencil, brush, eraser, fill, and friends).  
 3. Enter a **Name**, tap **Send**.  
-4. Scroll **Taco’s gallery** to see everything that has been created (name, thumbnail, date).
+4. Scroll **Taco’s gallery** to see everything created (name, thumbnail, date).
 
 No family code, no login, no file picker — drawing on the canvas is the point.
+
+Upload is near-instant once the Worker is up to date. The gallery needs `GET /api/drawings` on that Worker (see deploy below).
 
 **At the desk**
 
@@ -52,16 +54,14 @@ No family code, no login, no file picker — drawing on the canvas is the point.
 | Wi-Fi lost | Auto-reconnect |
 
 - **Rotate** the encoder → previous / next drawing  
-- **Press** the encoder → refresh from the cloud now  
-- The buddy polls about every 5 minutes and keeps recent drawings locally  
+- **Press** the encoder → **refresh from the cloud immediately**  
+- Auto-poll every **30 seconds** (demo setting in `config.h`)  
 
-Company IoT Wi-Fi: register the XIAO’s MAC with IT first (`wifi_mac_test` sketch prints it). Do not put Wi-Fi passwords in Git.
+SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it). Register the XIAO’s MAC with IT first (`wifi_mac_test` sketch prints it).
 
 ---
 
 ## Appendix: Build / software
-
-Short notes only — the product story is above.
 
 **Repo layout**
 
@@ -72,24 +72,37 @@ web/                       # Taco’s Paint + gallery (GitHub Pages)
 backend/cloudflare-worker  # Upload / gallery / device API
 ```
 
-**Flash the buddy (Arduino IDE)**
-
-1. Board: **esp32 by Espressif** → **Seeed XIAO ESP32-C6**  
-2. Libraries: Adafruit GFX, Adafruit ST7735/ST7789, ArduinoJson  
-3. Copy `secrets.h.example` → `secrets.h` (Wi-Fi, `DEVICE_ID`, `DEVICE_TOKEN`, `API_BASE_URL`) — never commit `secrets.h`  
-4. Flash `firmware/desktop_buddy/desktop_buddy.ino`  
-5. For MAC registration only: flash `firmware/wifi_mac_test/` first  
-
 **Sites & API**
 
 - Paint + gallery: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)  
 - API: [https://desktop-buddy-api.taco-buddy.workers.dev](https://desktop-buddy-api.taco-buddy.workers.dev)  
-- `web/config.js` already points at that Worker  
 
-**Worker one-liner (after API code changes)**
+**1) Deploy Worker (required for gallery + PNG previews)**
+
+Live health works today, but gallery returns 404 until you deploy latest `main`:
 
 ```bash
-cd backend/cloudflare-worker && git pull && npx wrangler deploy
+cd backend/cloudflare-worker
+git pull
+npx wrangler deploy
 ```
 
-First-time setup (bucket + `DEVICE_TOKEN` secret) is documented under `backend/cloudflare-worker/`. Uploads are open; the device still uses a bearer token to download. Optional CORS: `npx wrangler secret put ALLOWED_ORIGIN` with `https://tessavana.github.io`.
+Reuse the same `DEVICE_TOKEN` you already set (`npx wrangler secret put DEVICE_TOKEN` only if you never set one). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
+
+Check:
+
+```bash
+curl https://desktop-buddy-api.taco-buddy.workers.dev/api/health
+curl https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings
+```
+
+**2) Flash the buddy**
+
+1. Board: **esp32 by Espressif** → **Seeed XIAO ESP32-C6**  
+2. Libraries: Adafruit GFX, Adafruit ST7735/ST7789, ArduinoJson  
+3. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h`  
+4. Set password for `wifi-iot`; keep `DEVICE_ID` = `office-buddy-1`, `API_BASE_URL` = the taco-buddy Worker, and **`DEVICE_TOKEN` identical to the Wrangler secret**  
+5. Flash `firmware/desktop_buddy/desktop_buddy.ino`  
+6. On the desk: wait until Online, then **press the encoder** to pull drawings now  
+
+Do not commit `secrets.h` or Wi-Fi passwords.

@@ -1,22 +1,35 @@
 # desktop-buddy-api
 
-Cloudflare Worker + R2 backend. See the root [README](../../README.md) for setup.
+Cloudflare Worker + R2 backend. See the root [README](../../README.md).
 
-Quick deploy:
+## Deploy (do this after pulling `main`)
 
 ```bash
-npm install
-npx wrangler login
-npx wrangler r2 bucket create desktop-buddy-drawings
-npx wrangler secret put DEVICE_TOKEN
+cd backend/cloudflare-worker
+git pull
+npm install   # first time
 npx wrangler deploy
 ```
 
-Upload (`POST /api/upload`) is open — multipart `file` (rgb565) + optional `preview` (PNG) + `name`.
+`DEVICE_TOKEN` must already exist as a Worker secret (same value as firmware `secrets.h`). First time only:
 
-Public gallery:
+```bash
+npx wrangler r2 bucket create desktop-buddy-drawings
+npx wrangler secret put DEVICE_TOKEN
+```
 
-- `GET /api/drawings`
-- `GET /api/drawings/:id/preview`
+Verify:
 
-Device list/download still require `DEVICE_TOKEN`.
+```bash
+curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/health
+curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings
+```
+
+Gallery should return JSON `{ "drawings": [ ... ] }`, not `404`.
+
+## API
+
+- `POST /api/upload` — open; multipart `file` (rgb565) + optional `preview` (PNG) + `name`
+- `GET /api/drawings` — public list
+- `GET /api/drawings/:id/preview` — public PNG
+- Device list/download still require `DEVICE_TOKEN` + `X-Device-Id`

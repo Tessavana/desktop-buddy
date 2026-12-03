@@ -22,7 +22,7 @@
 #define MAX_DRAWINGS       20
 #define DRAWING_DIR        "/drawings"
 #define MANIFEST_PATH      "/manifest.json"
-#define POLL_INTERVAL_MS   (5UL * 60UL * 1000UL)  // 5 minutes
+#define POLL_INTERVAL_MS   (30UL * 1000UL)  // 30s for demo; press encoder for immediate refresh
 #define WIFI_RETRY_MS      10000UL
 #define HTTP_TIMEOUT_MS    20000
 
