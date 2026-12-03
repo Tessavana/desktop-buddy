@@ -46,18 +46,18 @@ Upload is near-instant once the Worker is up to date. The gallery needs `GET /ap
 
 | On the screen | Meaning |
 |---|---|
-| Connecting Wi-Fi | Joining the network / waiting for a lease |
-| Online | Connected; syncing drawings |
-| No drawings yet | Library empty |
-| `n/m` | Showing drawing *n* of *m* |
-| Download failed | Will retry on the next poll or button press |
-| Wi-Fi lost | Auto-reconnect |
+| Connecting Wi-Fi | Joining the network (shows MAC) |
+| Online | Connected; syncing |
+| No drawings yet | Empty — send from Paint, then **press knob to sync** |
+| `n/m press=sync` | Showing drawing *n* of *m*; press knob to pull now |
+| Download failed | Check `DEVICE_TOKEN` matches Wrangler secret |
+| WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
 
 - **Rotate** the encoder → previous / next drawing  
-- **Press** the encoder → **refresh from the cloud immediately**  
-- Auto-poll every **30 seconds** (demo setting in `config.h`)  
+- **Press** the encoder → **sync from the cloud immediately**  
+- Auto-poll every **30 seconds** (demo setting in `config.h`); Wi-Fi reconnects automatically  
 
-SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it). Register the XIAO’s MAC with IT first (`wifi_mac_test` sketch prints it).
+SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it).
 
 ---
 
@@ -77,23 +77,19 @@ backend/cloudflare-worker  # Upload / gallery / device API
 - Paint + gallery: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)  
 - API: [https://desktop-buddy-api.taco-buddy.workers.dev](https://desktop-buddy-api.taco-buddy.workers.dev)  
 
-**1) Deploy Worker (required for gallery + PNG previews)**
+**1) Deploy Worker first (gallery + device list need it)**
 
-Live health works today, but gallery returns 404 until you deploy latest `main`:
+Must deploy before gallery or new API bits work:
 
 ```bash
-cd backend/cloudflare-worker
-git pull
-npx wrangler deploy
+cd backend/cloudflare-worker && git pull && npx wrangler deploy
 ```
 
-Reuse the same `DEVICE_TOKEN` you already set (`npx wrangler secret put DEVICE_TOKEN` only if you never set one). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
-
-Check:
+Reuse the same `DEVICE_TOKEN` already in Wrangler (`npx wrangler secret put DEVICE_TOKEN` only if unset). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
 
 ```bash
-curl https://desktop-buddy-api.taco-buddy.workers.dev/api/health
-curl https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings
+curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/health
+curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings   # must not be 404
 ```
 
 **2) Flash the buddy**

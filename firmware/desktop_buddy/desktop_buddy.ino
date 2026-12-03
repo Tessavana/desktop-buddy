@@ -68,7 +68,7 @@ void setState(UiState s, const String& detail = "") {
   statusDetail = detail;
   switch (s) {
     case UiState::Boot:
-      paintStatus("Desktop Buddy", "Booting...");
+      paintStatus("Taco Buddy", "Booting...");
       break;
     case UiState::Connecting:
       paintStatus("Connecting Wi-Fi", WIFI_SSID, detail.c_str());
@@ -77,13 +77,13 @@ void setState(UiState s, const String& detail = "") {
       paintStatus("Online", WiFi.localIP().toString().c_str(), detail.c_str());
       break;
     case UiState::NoDrawings:
-      paintStatus("No drawings yet", "Waiting for upload", detail.c_str());
+      paintStatus("No drawings yet", "Send from Taco Paint", "Press knob to sync");
       break;
     case UiState::DownloadFailed:
-      paintStatus("Download failed", detail.c_str(), "Will retry");
+      paintStatus("Download failed", detail.c_str(), "Check DEVICE_TOKEN");
       break;
     case UiState::WifiLost:
-      paintStatus("Wi-Fi lost", "Reconnecting...", detail.c_str());
+      paintStatus("WIFI FAIL", "Allowlist this MAC:", detail.c_str());
       break;
     case UiState::Showing:
       break;
@@ -216,11 +216,11 @@ bool showDrawingAt(int index) {
   }
   f.close();
 
-  // Tiny index caption
+  // Tiny index + sync hint
   tft.fillRect(0, TFT_HEIGHT - 10, TFT_WIDTH, 10, ST77XX_BLACK);
   tft.setTextColor(ST77XX_WHITE);
   tft.setCursor(2, TFT_HEIGHT - 9);
-  tft.printf("%d/%d", index + 1, drawingCount);
+  tft.printf("%d/%d press=sync", index + 1, drawingCount);
 
   uiState = UiState::Showing;
   currentIndex = index;
@@ -273,17 +273,27 @@ bool ensureWifi() {
     wifiWasConnected = true;
     return true;
   }
+
+  const String mac = WiFi.macAddress();
+  // Always show MAC so IT allowlisting is obvious on failure / reconnect.
   if (wifiWasConnected) {
-    setState(UiState::WifiLost);
+    setState(UiState::WifiLost, mac);
   } else {
-    setState(UiState::Connecting, WiFi.macAddress());
+    setState(UiState::Connecting, mac);
   }
+
   if (millis() - lastWifiAttemptMs < WIFI_RETRY_MS) {
     return false;
   }
   lastWifiAttemptMs = millis();
+
+  WiFi.disconnect(true, true);
+  delay(50);
   WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
   const uint32_t start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) {
     delay(200);
@@ -294,7 +304,9 @@ bool ensureWifi() {
     Serial.println(WiFi.localIP());
     return true;
   }
+
   Serial.println("Wi-Fi connect failed");
+  setState(UiState::WifiLost, mac);
   return false;
 }
 
@@ -337,25 +349,30 @@ bool httpGetToFile(const String& url, const String& path) {
   return true;
 }
 
-String httpGetString(const String& url) {
+struct HttpTextResult {
+  int code = -1;
+  String body;
+};
+
+HttpTextResult httpGetString(const String& url) {
+  HttpTextResult out;
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
   http.setTimeout(HTTP_TIMEOUT_MS);
   if (!http.begin(client, url)) {
-    return "";
+    return out;
   }
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   http.addHeader("X-Device-Id", DEVICE_ID);
-  const int code = http.GET();
-  String body;
-  if (code == HTTP_CODE_OK) {
-    body = http.getString();
+  out.code = http.GET();
+  if (out.code == HTTP_CODE_OK) {
+    out.body = http.getString();
   } else {
-    Serial.printf("GET %s -> %d\n", url.c_str(), code);
+    Serial.printf("GET %s -> %d\n", url.c_str(), out.code);
   }
   http.end();
-  return body;
+  return out;
 }
 
 bool syncDrawings() {
@@ -364,20 +381,27 @@ bool syncDrawings() {
   }
 
   const String listUrl = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings";
-  const String body = httpGetString(listUrl);
-  if (body.isEmpty()) {
-    setState(UiState::DownloadFailed, "List failed");
+  const HttpTextResult listed = httpGetString(listUrl);
+  if (listed.body.isEmpty()) {
+    if (listed.code == 401 || listed.code == 403) {
+      setState(UiState::DownloadFailed, "Auth HTTP " + String(listed.code));
+    } else if (listed.code > 0) {
+      setState(UiState::DownloadFailed, "List HTTP " + String(listed.code));
+    } else {
+      setState(UiState::DownloadFailed, "List failed");
+    }
     return false;
   }
 
   JsonDocument doc;
-  if (deserializeJson(doc, body)) {
+  if (deserializeJson(doc, listed.body)) {
     setState(UiState::DownloadFailed, "Bad list JSON");
     return false;
   }
 
   JsonArray items = doc["drawings"].as<JsonArray>();
   bool downloadedAny = false;
+  bool downloadError = false;
   for (JsonVariant v : items) {
     const char* id = v["id"];
     if (!id) {
@@ -393,7 +417,8 @@ bool syncDrawings() {
     Serial.println(sid);
     if (!httpGetToFile(url, localPath)) {
       LittleFS.remove(localPath);
-      setState(UiState::DownloadFailed, sid);
+      downloadError = true;
+      setState(UiState::DownloadFailed, "File " + sid);
       continue;
     }
     addDrawingId(sid);
@@ -405,13 +430,13 @@ bool syncDrawings() {
   lastPollMs = millis();
 
   if (drawingCount == 0) {
-    setState(UiState::NoDrawings, "Synced");
-    return true;
+    setState(UiState::NoDrawings);
+    return !downloadError;
   }
   if (downloadedAny || uiState != UiState::Showing) {
     showDrawingAt(drawingCount - 1);  // newest
   }
-  return true;
+  return !downloadError;
 }
 
 void setup() {
@@ -444,7 +469,7 @@ void setup() {
 }
 
 void loop() {
-  // Wi-Fi recovery
+  // Wi-Fi recovery (retry with MAC allowlist hint on screen)
   if (WiFi.status() != WL_CONNECTED) {
     ensureWifi();
   }
@@ -468,14 +493,14 @@ void loop() {
     showDrawingAt(next);
   }
 
-  // Button = refresh
+  // Button = immediate cloud sync
   if (btnPressed) {
     btnPressed = false;
-    setState(UiState::Online, "Refreshing...");
+    setState(UiState::Online, "Syncing... press=sync");
     syncDrawings();
   }
 
-  // Periodic poll
+  // Periodic poll (30s demo default in config.h)
   if (WiFi.status() == WL_CONNECTED && millis() - lastPollMs >= POLL_INTERVAL_MS) {
     syncDrawings();
   }
