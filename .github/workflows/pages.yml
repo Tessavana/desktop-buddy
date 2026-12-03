@@ -18,16 +18,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Separate build → deploy so the github-pages artifact is fully
+  # registered before deploy-pages looks it up (avoids the known race
+  # where a single job uploads then immediately finds 0 artifacts).
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Prepare Pages payload
+        run: |
+          # Drop non-runtime vendor noise so the artifact stays lean.
+          rm -rf web/jspaint/scripts web/jspaint/help \
+            web/jspaint/images/about web/jspaint/images/meta \
+            web/jspaint/lib/firebase.js \
+            web/jspaint/lib/discord-embedded-app-sdk-v1.2.0-bundled-with-skypack.js \
+            web/jspaint/src/electron-main.js web/jspaint/src/electron-injected.js \
+            web/jspaint/src/discord-activity-client.js \
+            web/jspaint/CHANGELOG.md web/jspaint/README.md web/jspaint/about.html \
+            web/jspaint/privacy.html web/jspaint/package.json web/jspaint/EMBED.md \
+            web/jspaint/.gitignore || true
+          du -sh web
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
