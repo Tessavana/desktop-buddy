@@ -24,7 +24,9 @@
 #define MANIFEST_PATH      "/manifest.json"
 #define POLL_INTERVAL_MS   (30UL * 1000UL)  // 30s for demo; press encoder for immediate refresh
 #define WIFI_RETRY_MS      10000UL
-#define HTTP_TIMEOUT_MS    20000
+#define HTTP_TIMEOUT_MS    15000
+#define HTTP_STALL_MS      3000
+#define HTTP_MAX_BODY      (48UL * 1024UL)  // rgb565 drawings are ~40KB
 
 // RGB565 raw file: 8-byte header "DBUDY1\0" + w + h (uint16 LE) + pixels
 #define DRAWING_MAGIC      "DBUDY1"

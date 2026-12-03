@@ -97,6 +97,89 @@ function isPng(buf) {
   );
 }
 
+/* --- Minimal PNG encoder (RGB8) for rgb565 backfill --- */
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function u32be(n) {
+  return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+}
+
+function pngChunk(type, data) {
+  const typeBytes = new TextEncoder().encode(type);
+  const len = u32be(data.length);
+  const body = new Uint8Array(typeBytes.length + data.length);
+  body.set(typeBytes, 0);
+  body.set(data, typeBytes.length);
+  const crc = u32be(crc32(body));
+  const out = new Uint8Array(4 + body.length + 4);
+  out.set(len, 0);
+  out.set(body, 4);
+  out.set(crc, 4 + body.length);
+  return out;
+}
+
+async function deflateZlib(bytes) {
+  const cs = new CompressionStream("deflate");
+  const stream = new Blob([bytes]).stream().pipeThrough(cs);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function rgb565ToPng(buf) {
+  if (!isValidRgb565(buf)) return null;
+  const view = new DataView(buf);
+  const w = view.getUint16(7, true);
+  const h = view.getUint16(9, true);
+  const raw = new Uint8Array((w * 3 + 1) * h);
+  let o = 0;
+  let p = 11;
+  for (let y = 0; y < h; y++) {
+    raw[o++] = 0; // filter None
+    for (let x = 0; x < w; x++) {
+      const c = view.getUint16(p, true);
+      p += 2;
+      raw[o++] = Math.round((((c >> 11) & 0x1f) * 255) / 31);
+      raw[o++] = Math.round((((c >> 5) & 0x3f) * 255) / 63);
+      raw[o++] = Math.round(((c & 0x1f) * 255) / 31);
+    }
+  }
+
+  const ihdr = new Uint8Array(13);
+  ihdr.set(u32be(w), 0);
+  ihdr.set(u32be(h), 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // color type RGB
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const compressed = await deflateZlib(raw);
+  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const parts = [sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", compressed), pngChunk("IEND", new Uint8Array(0))];
+  let total = 0;
+  for (const p of parts) total += p.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const part of parts) {
+    out.set(part, off);
+    off += part.length;
+  }
+  return out;
+}
+
 async function listDeviceRgb565(env, deviceId) {
   const prefix = devicePrefix(deviceId);
   const listed = await env.DRAWINGS.list({
@@ -136,6 +219,30 @@ async function pruneOld(env, deviceId, keep) {
   );
 }
 
+async function getOrSynthesizePreview(env, deviceId, id) {
+  const prefix = devicePrefix(deviceId);
+  const pngKey = `${prefix}${id}.preview.png`;
+  const existing = await env.DRAWINGS.get(pngKey);
+  if (existing) return { body: existing.body, synthesized: false };
+
+  const rgb = await env.DRAWINGS.get(`${prefix}${id}.rgb565`);
+  if (!rgb) return null;
+  const bytes = await rgb.arrayBuffer();
+  const png = await rgb565ToPng(bytes);
+  if (!png) return null;
+
+  // Cache for next time (best-effort)
+  try {
+    await env.DRAWINGS.put(pngKey, png, {
+      httpMetadata: { contentType: "image/png" },
+      customMetadata: rgb.customMetadata || {},
+    });
+  } catch (_) {
+    /* ignore cache write failures */
+  }
+  return { body: png, synthesized: true };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -164,19 +271,18 @@ export default {
       return json(env, { deviceId, drawings: items });
     }
 
-    // Public preview PNG
+    // Public preview PNG (stored or synthesized from rgb565)
     const previewMatch = url.pathname.match(/^\/api\/drawings\/([^/]+)\/preview\/?$/);
     if (previewMatch && request.method === "GET") {
       const deviceId = env.DEVICE_ID;
       const id = decodeURIComponent(previewMatch[1]);
       if (!/^[a-z0-9-]+$/i.test(id)) return notFound(env);
-      const key = `${devicePrefix(deviceId)}${id}.preview.png`;
-      const obj = await env.DRAWINGS.get(key);
-      if (!obj) return notFound(env);
+      const preview = await getOrSynthesizePreview(env, deviceId, id);
+      if (!preview) return notFound(env);
       const headers = new Headers(corsHeaders(env));
       headers.set("Content-Type", "image/png");
-      headers.set("Cache-Control", "public, max-age=300");
-      return new Response(obj.body, { status: 200, headers });
+      headers.set("Cache-Control", preview.synthesized ? "public, max-age=60" : "public, max-age=300");
+      return new Response(preview.body, { status: 200, headers });
     }
 
     // Upload: multipart preferred (rgb565 + optional PNG preview)
@@ -208,10 +314,14 @@ export default {
         return json(env, { error: "Invalid rgb565 payload" }, 400);
       }
       if (previewBytes && !isPng(previewBytes)) {
-        return json(env, { error: "Preview must be PNG" }, 400);
+        // If client sent a bad preview, synthesize instead of failing the upload
+        previewBytes = null;
       }
       if (previewBytes && previewBytes.byteLength > 400_000) {
-        return json(env, { error: "Preview too large" }, 400);
+        previewBytes = null;
+      }
+      if (!previewBytes) {
+        previewBytes = await rgb565ToPng(bytes);
       }
 
       const id = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
@@ -237,9 +347,7 @@ export default {
         id,
         deviceId,
         name: name || undefined,
-        previewUrl: previewBytes
-          ? `/api/drawings/${encodeURIComponent(id)}/preview`
-          : undefined,
+        previewUrl: `/api/drawings/${encodeURIComponent(id)}/preview`,
       });
     }
 
@@ -258,6 +366,7 @@ export default {
       const deviceId = decodeURIComponent(getMatch[1]);
       const id = decodeURIComponent(getMatch[2]);
       if (!requireDevice(request, env, deviceId)) return unauthorized(env);
+      if (!/^[a-z0-9-]+$/i.test(id)) return notFound(env);
       const key = `${devicePrefix(deviceId)}${id}.rgb565`;
       const obj = await env.DRAWINGS.get(key);
       if (!obj) return notFound(env);
@@ -266,6 +375,10 @@ export default {
       headers.set("Cache-Control", "private, max-age=60");
       if (obj.customMetadata?.name) {
         headers.set("X-Drawing-Name", obj.customMetadata.name);
+      }
+      // Help clients bound reads
+      if (typeof obj.size === "number") {
+        headers.set("Content-Length", String(obj.size));
       }
       return new Response(obj.body, { status: 200, headers });
     }

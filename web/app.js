@@ -365,10 +365,31 @@ function buildPayloadCanvases() {
 
 function canvasToPngBlob(sourceCanvas) {
   return new Promise((resolve, reject) => {
-    sourceCanvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Could not make PNG preview"))),
-      "image/png"
-    );
+    if (sourceCanvas.toBlob) {
+      sourceCanvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        // Fallback for picky browsers
+        try {
+          const dataUrl = sourceCanvas.toDataURL("image/png");
+          fetch(dataUrl)
+            .then((r) => r.blob())
+            .then(resolve)
+            .catch(reject);
+        } catch (err) {
+          reject(err);
+        }
+      }, "image/png");
+      return;
+    }
+    try {
+      const dataUrl = sourceCanvas.toDataURL("image/png");
+      fetch(dataUrl).then((r) => r.blob()).then(resolve).catch(reject);
+    } catch (err) {
+      reject(err);
+    }
   });
 }
 
@@ -409,9 +430,10 @@ async function loadLibrary() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "library-card";
-      const previewSrc = d.previewUrl?.startsWith("http")
+      const previewPath = d.previewUrl?.startsWith("http")
         ? d.previewUrl
         : `${base}${d.previewUrl || `/api/drawings/${encodeURIComponent(d.id)}/preview`}`;
+      const previewSrc = `${previewPath}${previewPath.includes("?") ? "&" : "?"}t=${Date.now()}`;
       btn.innerHTML = `
         <img src="${previewSrc}" alt="Drawing by ${d.name || "someone"}" loading="lazy" />
         <span class="lib-name"></span>
@@ -467,6 +489,11 @@ async function sendDrawing() {
     return;
   }
 
+  if (!previewBlob || previewBlob.size < 32) {
+    setAppStatus("Could not build PNG preview.", "error");
+    return;
+  }
+
   const form = new FormData();
   form.append("file", new Blob([payload], { type: "application/octet-stream" }), "drawing.rgb565");
   form.append("preview", previewBlob, "preview.png");
@@ -485,7 +512,8 @@ async function sendDrawing() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    setAppStatus(`Sent! Thanks, ${name} (${w}×${h})`, "ok");
+    const previewNote = data.previewUrl ? "" : " (Worker will synthesize preview)";
+    setAppStatus(`Sent! Thanks, ${name} (${w}×${h})${previewNote}`, "ok");
     try {
       await loadLibrary();
     } catch (_) {

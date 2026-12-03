@@ -79,11 +79,13 @@ backend/cloudflare-worker  # Upload / gallery / device API
 
 **1) Deploy Worker first (gallery + device list need it)**
 
-Must deploy before gallery or new API bits work:
+Must deploy before gallery previews / device downloads work correctly:
 
 ```bash
 cd backend/cloudflare-worker && git pull && npx wrangler deploy
 ```
+
+Then hard-refresh the Paint page and **press the buddy knob** to sync.
 
 Reuse the same `DEVICE_TOKEN` already in Wrangler (`npx wrangler secret put DEVICE_TOKEN` only if unset). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
 

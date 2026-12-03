@@ -310,43 +310,117 @@ bool ensureWifi() {
   return false;
 }
 
-bool httpGetToFile(const String& url, const String& path) {
+struct HttpFileResult {
+  bool ok = false;
+  int code = -1;
+  size_t bytes = 0;
+};
+
+HttpFileResult httpGetToFile(const String& url, const String& path) {
+  HttpFileResult out;
   WiFiClientSecure client;
   client.setInsecure();  // company MITM / simple setup; tighten later with root CA
   HTTPClient http;
   http.setTimeout(HTTP_TIMEOUT_MS);
+  http.setReuse(false);
   if (!http.begin(client, url)) {
-    return false;
+    return out;
   }
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   http.addHeader("X-Device-Id", DEVICE_ID);
 
-  const int code = http.GET();
-  if (code != HTTP_CODE_OK) {
-    Serial.printf("GET %s -> %d\n", url.c_str(), code);
+  out.code = http.GET();
+  if (out.code != HTTP_CODE_OK) {
+    Serial.printf("GET %s -> %d\n", url.c_str(), out.code);
     http.end();
-    return false;
+    return out;
   }
 
   File f = LittleFS.open(path, "w");
   if (!f) {
     http.end();
-    return false;
+    return out;
   }
+
   WiFiClient* stream = http.getStreamPtr();
+  const int contentLength = http.getSize();  // -1 if unknown
   uint8_t buf[512];
-  while (http.connected() || stream->available()) {
+  const uint32_t started = millis();
+  uint32_t lastDataMs = started;
+  size_t total = 0;
+  bool timedOut = false;
+
+  while (true) {
+    if (millis() - started > HTTP_TIMEOUT_MS) {
+      timedOut = true;
+      break;
+    }
+
     const size_t n = stream->available();
     if (n) {
-      const size_t got = stream->readBytes(buf, n > sizeof(buf) ? sizeof(buf) : n);
+      const size_t want = n > sizeof(buf) ? sizeof(buf) : n;
+      const size_t got = stream->readBytes(buf, want);
+      if (got == 0) {
+        delay(1);
+        continue;
+      }
       f.write(buf, got);
-    } else {
-      delay(1);
+      total += got;
+      lastDataMs = millis();
+      if (total > HTTP_MAX_BODY) {
+        timedOut = true;
+        break;
+      }
+      if (contentLength > 0 && (int)total >= contentLength) {
+        break;
+      }
+      continue;
     }
+
+    // No bytes available: stop if connection closed, or stall too long.
+    if (!http.connected()) {
+      break;
+    }
+    if (millis() - lastDataMs > HTTP_STALL_MS) {
+      timedOut = true;
+      break;
+    }
+    delay(1);
   }
+
   f.close();
   http.end();
-  return true;
+
+  if (timedOut || total < 12) {
+    LittleFS.remove(path);
+    if (timedOut && out.code == HTTP_CODE_OK) {
+      out.code = -2;  // stall/timeout while reading body
+    }
+    out.ok = false;
+    out.bytes = total;
+    return out;
+  }
+
+  // Quick magic check so we don't keep corrupt files
+  File check = LittleFS.open(path, "r");
+  if (!check) {
+    out.ok = false;
+    return out;
+  }
+  char magic[8] = {0};
+  const bool magicOk = check.readBytes(magic, 7) == 7 && strncmp(magic, DRAWING_MAGIC, 6) == 0;
+  check.close();
+  if (!magicOk) {
+    LittleFS.remove(path);
+    out.code = -3;
+    out.ok = false;
+    out.bytes = total;
+    return out;
+  }
+
+  out.ok = true;
+  out.bytes = total;
+  return out;
 }
 
 struct HttpTextResult {
@@ -402,6 +476,7 @@ bool syncDrawings() {
   JsonArray items = doc["drawings"].as<JsonArray>();
   bool downloadedAny = false;
   bool downloadError = false;
+  String lastError;
   for (JsonVariant v : items) {
     const char* id = v["id"];
     if (!id) {
@@ -415,10 +490,22 @@ bool syncDrawings() {
     const String url = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings/" + sid;
     Serial.print("Downloading ");
     Serial.println(sid);
-    if (!httpGetToFile(url, localPath)) {
+    paintStatus("Downloading...", sid.c_str(), "press=sync later");
+    const HttpFileResult got = httpGetToFile(url, localPath);
+    if (!got.ok) {
       LittleFS.remove(localPath);
       downloadError = true;
-      setState(UiState::DownloadFailed, "File " + sid);
+      if (got.code == -2) {
+        lastError = "Timeout " + sid;
+      } else if (got.code == -3) {
+        lastError = "Corrupt " + sid;
+      } else if (got.code > 0) {
+        lastError = "HTTP " + String(got.code);
+      } else {
+        lastError = "Fail " + sid;
+      }
+      setState(UiState::DownloadFailed, lastError);
+      // Skip bad file; keep trying the rest
       continue;
     }
     addDrawingId(sid);
@@ -430,10 +517,14 @@ bool syncDrawings() {
   lastPollMs = millis();
 
   if (drawingCount == 0) {
-    setState(UiState::NoDrawings);
+    if (downloadError) {
+      setState(UiState::DownloadFailed, lastError);
+    } else {
+      setState(UiState::NoDrawings);
+    }
     return !downloadError;
   }
-  if (downloadedAny || uiState != UiState::Showing) {
+  if (downloadedAny || uiState != UiState::Showing || downloadError) {
     showDrawingAt(drawingCount - 1);  // newest
   }
   return !downloadError;

@@ -31,5 +31,5 @@ Gallery should return JSON `{ "drawings": [ ... ] }`, not `404`.
 
 - `POST /api/upload` — open; multipart `file` (rgb565) + optional `preview` (PNG) + `name`
 - `GET /api/drawings` — public list
-- `GET /api/drawings/:id/preview` — public PNG
+- `GET /api/drawings/:id/preview` — public PNG (synthesizes from rgb565 if `.preview.png` missing)
 - Device list/download still require `DEVICE_TOKEN` + `X-Device-Id`
