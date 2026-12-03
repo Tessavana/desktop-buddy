@@ -65,9 +65,13 @@ let startX = 0;
 let startY = 0;
 let snapshot = null;
 
+const DEFAULT_API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
+
 function apiBase() {
-  const raw = (typeof API_BASE === "string" && API_BASE) || "";
-  return raw.trim().replace(/\/$/, "");
+  const raw =
+    (typeof window !== "undefined" && typeof window.API_BASE === "string" && window.API_BASE) ||
+    DEFAULT_API_BASE;
+  return String(raw).trim().replace(/\/$/, "");
 }
 
 function setAppStatus(text, kind = "") {
@@ -435,8 +439,8 @@ async function loadLibrary() {
 
 async function sendDrawing() {
   const base = apiBase();
-  if (!base || base.includes("PLACEHOLDER")) {
-    setAppStatus("Set API_BASE in web/config.js to your Worker URL.", "error");
+  if (!base) {
+    setAppStatus("API base URL missing.", "error");
     return;
   }
 
