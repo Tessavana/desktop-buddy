@@ -2,36 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Desktop Buddy — send a drawing</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Paint — Desktop Buddy</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="wrap">
-    <h1>Desktop Buddy</h1>
-    <p class="lede">Upload a drawing for the office screen. It stays private — only the buddy device can download it.</p>
+  <div class="paint-window" role="application" aria-label="Paint">
+    <div class="title-bar">
+      <span class="title-icon" aria-hidden="true"></span>
+      <span class="title-text">untitled - Paint</span>
+      <div class="title-buttons" aria-hidden="true">
+        <span class="tb">_</span>
+        <span class="tb">□</span>
+        <span class="tb close">×</span>
+      </div>
+    </div>
 
-    <label class="field">
-      <span>Family upload code</span>
-      <input id="uploadCode" type="password" autocomplete="current-password" placeholder="Ask the parent for the code" />
-    </label>
+    <div class="menu-bar" aria-hidden="true">
+      <span><u>F</u>ile</span>
+      <span><u>E</u>dit</span>
+      <span><u>V</u>iew</span>
+      <span><u>I</u>mage</span>
+      <span><u>C</u>olors</span>
+      <span><u>H</u>elp</span>
+    </div>
 
-    <label class="field">
-      <span>API URL</span>
-      <input id="apiBase" type="url" placeholder="https://desktop-buddy-api.YOUR_SUBDOMAIN.workers.dev" />
-    </label>
+    <div class="workspace">
+      <aside class="toolbox" aria-label="Tools">
+        <button type="button" class="tool active" data-tool="pencil" title="Pencil" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l3.5-1 12-12-2.5-2.5-12 12L3 21zM16.5 4.5l2.5 2.5 1.5-1.5a1.5 1.5 0 000-2.1L19 1.5a1.5 1.5 0 00-2.1 0L16.5 3z"/></svg>
+        </button>
+        <button type="button" class="tool" data-tool="brush" title="Brush" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14c-1.7 2.3-3 4.2-3 5.5A2.5 2.5 0 006.5 22c1.4 0 3.2-1.3 5.5-3L20 11l-3-3-10 6zM14.5 5.5l3 3 2.2-2.2a2 2 0 00-2.8-2.8L14.5 5.5z"/></svg>
+        </button>
+        <button type="button" class="tool" data-tool="eraser" title="Eraser" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.2 3.3l4.5 4.5a1 1 0 010 1.4l-9.9 9.9H6.3L2.8 15a1 1 0 010-1.4L14.8 3.3a1 1 0 011.4 0zM4.5 18.5H21v2H4.5z"/></svg>
+        </button>
+        <button type="button" class="tool" data-tool="fill" title="Fill" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11l-8-8-1.4 1.4 1.3 1.3L3.7 13a2 2 0 000 2.8l4.5 4.5a2 2 0 002.8 0L18.2 13l1.4 1.4L21 13l-2-2zM7 18.5c-.8 1.3-2.2 2-3.5 1.5.8-1.4 2-2.3 3.5-1.5z"/></svg>
+        </button>
+        <button type="button" class="tool tool-clear" data-tool="clear" title="Clear" aria-label="Clear canvas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12v2H6V7zm2 3h8l-1 10H9L8 10zm3-5h2l1 2h-4l1-2z"/></svg>
+        </button>
+      </aside>
 
-    <label class="drop" id="drop">
-      <input id="file" type="file" accept="image/*" capture="environment" hidden />
-      <span id="dropLabel">Tap to choose a photo or drawing</span>
-    </label>
+      <div class="canvas-scroll">
+        <div class="canvas-bevel">
+          <canvas id="canvas" width="320" height="400" aria-label="Drawing canvas"></canvas>
+        </div>
+      </div>
+    </div>
 
-    <canvas id="preview" width="128" height="160" aria-label="Preview"></canvas>
-    <p class="hint">Images are resized to fit 128×160 (aspect ratio kept) and converted before upload.</p>
+    <div class="palette-row" aria-label="Colors">
+      <div class="swatch-active" aria-hidden="true">
+        <span id="fgSwatch" class="swatch-fg"></span>
+        <span id="bgSwatch" class="swatch-bg"></span>
+      </div>
+      <div class="palette" id="palette"></div>
+    </div>
 
-    <button id="send" type="button" disabled>Send to office</button>
-    <p id="status" role="status"></p>
-  </main>
+    <div class="status-bar">
+      <label class="name-field">
+        <span>Name</span>
+        <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
+      </label>
+      <button id="send" type="button">Send</button>
+      <p id="status" role="status"></p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -8,11 +8,11 @@ binding = "DRAWINGS"
 bucket_name = "desktop-buddy-drawings"
 
 # Set secrets (do not put real values in git):
-#   npx wrangler secret put UPLOAD_CODE
 #   npx wrangler secret put DEVICE_TOKEN
 # Optional CORS origin for GitHub Pages:
 #   npx wrangler secret put ALLOWED_ORIGIN
 #
+# Upload is open (no UPLOAD_CODE). Device list/download still need DEVICE_TOKEN.
 # [vars] may hold non-secret defaults only.
 [vars]
 DEVICE_ID = "office-buddy-1"

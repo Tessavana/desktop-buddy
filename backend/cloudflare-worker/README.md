@@ -8,7 +8,8 @@ Quick deploy:
 npm install
 npx wrangler login
 npx wrangler r2 bucket create desktop-buddy-drawings
-npx wrangler secret put UPLOAD_CODE
 npx wrangler secret put DEVICE_TOKEN
 npx wrangler deploy
 ```
+
+Upload (`POST /api/upload`) is open — no family code. Device list/download still require `DEVICE_TOKEN`.

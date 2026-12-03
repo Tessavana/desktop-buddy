@@ -2,14 +2,15 @@
  * Desktop Buddy API — Cloudflare Worker + R2
  *
  * Auth model:
- * - Family upload: header X-Upload-Code (or form field) must match UPLOAD_CODE secret.
+ * - Upload is open (intentional): anyone with the Pages URL can POST a drawing.
  * - Device read: Authorization Bearer DEVICE_TOKEN + X-Device-Id matching DEVICE_ID.
  * Drawings are private in R2 (not public URLs). Kids never need a GitHub account.
  */
 
 const CORS_HEADERS_BASE = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Upload-Code, X-Device-Id",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, X-Device-Id, X-Drawing-Name",
 };
 
 function corsHeaders(env) {
@@ -53,11 +54,6 @@ function timingSafeEqual(a, b) {
   return out === 0;
 }
 
-function requireUploadCode(request, env) {
-  const header = request.headers.get("X-Upload-Code") || "";
-  return timingSafeEqual(header, env.UPLOAD_CODE || "");
-}
-
 function requireDevice(request, env, deviceId) {
   if (deviceId !== env.DEVICE_ID) return false;
   const auth = request.headers.get("Authorization") || "";
@@ -65,6 +61,11 @@ function requireDevice(request, env, deviceId) {
   const token = m ? m[1].trim() : "";
   const hdrId = request.headers.get("X-Device-Id") || "";
   return timingSafeEqual(token, env.DEVICE_TOKEN || "") && timingSafeEqual(hdrId, env.DEVICE_ID);
+}
+
+function sanitizeName(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  return raw.trim().slice(0, 40).replace(/[^\w\s.'\-]/gu, "").trim();
 }
 
 async function listDrawings(env, deviceId) {
@@ -120,28 +121,22 @@ export default {
       return json(env, { ok: true, service: "desktop-buddy-api" });
     }
 
-    // Upload (family)
+    // Upload (open — no family code; still validates RGB565 payload)
     if (url.pathname === "/api/upload" && request.method === "POST") {
-      if (!env.UPLOAD_CODE || !requireUploadCode(request, env)) {
-        return unauthorized(env, "Bad upload code");
-      }
       const deviceId = env.DEVICE_ID;
       const ct = request.headers.get("Content-Type") || "";
       let bytes;
-      let filename = `drawing-${Date.now()}`;
+      let name = sanitizeName(request.headers.get("X-Drawing-Name") || "");
 
       if (ct.includes("multipart/form-data")) {
         const form = await request.formData();
-        const code = form.get("uploadCode");
-        if (code && !timingSafeEqual(String(code), env.UPLOAD_CODE)) {
-          return unauthorized(env, "Bad upload code");
-        }
         const file = form.get("file");
         if (!file || typeof file.arrayBuffer !== "function") {
           return json(env, { error: "Missing file" }, 400);
         }
         bytes = await file.arrayBuffer();
-        if (file.name) filename = file.name.replace(/\.[^.]+$/, "");
+        const formName = form.get("name") || form.get("drawingName");
+        if (formName) name = sanitizeName(String(formName));
       } else {
         bytes = await request.arrayBuffer();
       }
@@ -152,12 +147,14 @@ export default {
 
       const id = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
       const key = `${devicePrefix(deviceId)}${id}.rgb565`;
+      const customMetadata = {};
+      if (name) customMetadata.name = name;
       await env.DRAWINGS.put(key, bytes, {
         httpMetadata: { contentType: "application/octet-stream" },
-        customMetadata: { filename },
+        customMetadata,
       });
       await pruneOld(env, deviceId, env.MAX_DRAWINGS);
-      return json(env, { ok: true, id, deviceId });
+      return json(env, { ok: true, id, deviceId, name: name || undefined });
     }
 
     // Device list
@@ -181,6 +178,9 @@ export default {
       const headers = new Headers(corsHeaders(env));
       headers.set("Content-Type", "application/octet-stream");
       headers.set("Cache-Control", "private, max-age=60");
+      if (obj.customMetadata?.name) {
+        headers.set("X-Drawing-Name", obj.customMetadata.name);
+      }
       return new Response(obj.body, { status: 200, headers });
     }
 

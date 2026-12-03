@@ -1,24 +1,24 @@
 # Desktop Buddy
 
-Small Wi-Fi desk display for a colleague: family uploads drawings from a phone; a Seeed XIAO ESP32-C6 shows them on a 128×160 ST7735 TFT. A rotary encoder scrolls; the button refreshes.
+Small Wi-Fi desk display for a colleague: kids draw in a classic Paint-style page and hit Send; a Seeed XIAO ESP32-C6 shows the drawing on a 128×160 ST7735 TFT. A rotary encoder scrolls; the button refreshes.
 
 ## Architecture (near-zero cost)
 
 | Piece | Choice | Why |
 |---|---|---|
-| Upload website | **GitHub Pages** (static) | Free hosting; kids need no GitHub account |
-| API + private storage | **Cloudflare Worker + R2** | Free tier is enough for this; drawings are not public URLs |
+| Drawing website | **GitHub Pages** (static Paint UI) | Free hosting; kids need no GitHub account |
+| API + private storage | **Cloudflare Worker + R2** | Free tier is enough; drawings are not public URLs |
 | Device | ESP32 polls HTTPS every few minutes | No inbound ports; works behind company IoT Wi-Fi |
 
-### Auth model (drawings stay private)
+### Auth model
 
-- **Family** sends `X-Upload-Code` (shared secret). The static site never holds privileged storage keys.
+- **Upload is open** on purpose: anyone with the Pages URL can draw, enter a name, and Send. No family upload code.
 - **Device** sends `Authorization: Bearer <DEVICE_TOKEN>` and `X-Device-Id`. It can only list/download its own prefix in R2 (`devices/<DEVICE_ID>/…`).
-- R2 objects are **not** publicly readable. GitHub credentials are never on the website or firmware.
+- R2 objects are **not** publicly readable. Do not put Wi-Fi passwords or real secrets in Git.
 
 ### Why not “GitHub Pages alone”?
 
-Pages cannot accept uploads or keep private blobs. Azure Blob + Functions also works if you prefer company Azure later; Cloudflare is simpler for a personal free-tier MVP and avoids waiting on company cloud approval.
+Pages cannot accept uploads or keep private blobs. Azure Blob + Functions also works if you prefer company Azure later; Cloudflare is simpler for a personal free-tier MVP.
 
 ### Free-tier limits (approx., check current Cloudflare docs)
 
@@ -62,8 +62,8 @@ For a family uploading a few drawings a day, cost should stay **$0**.
 ```
 firmware/wifi_mac_test/   # MAC + Wi-Fi connectivity smoke test
 firmware/desktop_buddy/   # Full buddy firmware
-web/                      # Phone-friendly upload UI (GitHub Pages)
-backend/cloudflare-worker # Private upload/list/download API
+web/                      # Classic Paint UI (GitHub Pages)
+backend/cloudflare-worker # Upload/list/download API
 ```
 
 ## 1) Wi-Fi / MAC test (Arduino IDE)
@@ -87,8 +87,7 @@ cd backend/cloudflare-worker
 npm install
 npx wrangler login
 npx wrangler r2 bucket create desktop-buddy-drawings
-npx wrangler secret put UPLOAD_CODE      # short family code, e.g. four words
-npx wrangler secret put DEVICE_TOKEN    # long random string
+npx wrangler secret put DEVICE_TOKEN    # long random string for the ESP32
 # optional, lock CORS to your Pages origin:
 # npx wrangler secret put ALLOWED_ORIGIN
 npx wrangler deploy
@@ -98,22 +97,23 @@ Note the Worker URL, e.g. `https://desktop-buddy-api.<subdomain>.workers.dev`.
 
 Edit `wrangler.toml` `[vars] DEVICE_ID` if you want a different id (must match firmware).
 
-## 3) Upload website
+## 3) Paint website
 
-### Local try
+Live site (after Pages is enabled): **https://tessavana.github.io/desktop-buddy/**
 
-Open `web/index.html` via any static server, or deploy to GitHub Pages:
+Kids see a classic Windows Paint–style page: draw on the canvas, enter a **Name**, hit **Send**. No upload code, no API URL field, no file picker.
 
-**Settings → Pages → Deploy from branch → `/web` or root after copying.**
+### Point the site at your Worker
 
-Easiest path for this repo: enable Pages on branch `main`, folder `/web` if supported, or use Actions. For a quick test, any static host works. Enter:
+Edit one line in `web/config.js`:
 
-- Family upload code (same as `UPLOAD_CODE`)
-- API URL (Worker base URL)
+```js
+const API_BASE = "https://desktop-buddy-api.YOUR_SUBDOMAIN.workers.dev";
+```
 
-The browser **resizes** the image to fit inside 128×160 (aspect ratio preserved, letterboxed on device), converts to packed **RGB565** (`.rgb565` / `DBUDY1` format), and POSTs to `/api/upload`.
+(`config.example.js` shows the same shape.) Then push to `main` so Pages redeploys.
 
-Kids only need the page URL + upload code — **no GitHub login**.
+On Send, the browser resizes the drawing to fit **128×160** (aspect ratio preserved), packs **RGB565 / DBUDY1**, and POSTs to `/api/upload` with header `X-Drawing-Name`. The Worker stores the optional name in R2 `customMetadata`.
 
 ## 4) Buddy firmware
 
@@ -145,19 +145,20 @@ Nothing in this repo changes company Azure. To go live you only need to:
 1. Confirm IoT Wi-Fi registration for MAC `9C:CC:01:18:9A:4C` (from your flash log).
 2. Create Cloudflare account + run the Wrangler commands above (or ask me after `wrangler login` on a machine I can use).
 3. Put real values in local `secrets.h` / Wrangler secrets — **not** in chat if you can avoid it.
-4. Enable GitHub Pages for `web/`.
-5. Optional later: custom domain, corporate TLS CA pinning, Azure Blob instead of R2.
+4. Set `API_BASE` in `web/config.js` to the Worker URL and push.
+5. Enable GitHub Pages for `web/` if not already live.
+6. Optional later: custom domain, corporate TLS CA pinning, Azure Blob instead of R2.
 
 ## Security checklist
 
 - [ ] `secrets.h` gitignored  
-- [ ] Upload code not embedded in the public repo  
 - [ ] Device token only on the device + Worker secret store  
 - [ ] R2 bucket has no public access  
 - [ ] Drawings not linked from a public CDN  
+- [ ] No Wi-Fi passwords or real secrets committed  
 
 ## Testing without hardware
 
-- Worker: `npm run dev` then `curl` health/upload with headers  
-- Web: open UI, pick an image, confirm preview  
+- Worker: `npm run dev` then `curl` health/upload  
+- Web: open Paint UI, draw, enter a name, Send  
 - Firmware compile: Arduino IDE / cli on your Mac with the board package installed (not available in this cloud agent)
