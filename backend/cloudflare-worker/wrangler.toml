@@ -1,0 +1,19 @@
+name = "desktop-buddy-api"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+# Create the bucket once:  npx wrangler r2 bucket create desktop-buddy-drawings
+[[r2_buckets]]
+binding = "DRAWINGS"
+bucket_name = "desktop-buddy-drawings"
+
+# Set secrets (do not put real values in git):
+#   npx wrangler secret put UPLOAD_CODE
+#   npx wrangler secret put DEVICE_TOKEN
+# Optional CORS origin for GitHub Pages:
+#   npx wrangler secret put ALLOWED_ORIGIN
+#
+# [vars] may hold non-secret defaults only.
+[vars]
+DEVICE_ID = "office-buddy-1"
+MAX_DRAWINGS = "50"

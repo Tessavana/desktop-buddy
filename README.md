@@ -1,0 +1,163 @@
+# Desktop Buddy
+
+Small Wi-Fi desk display for a colleague: family uploads drawings from a phone; a Seeed XIAO ESP32-C6 shows them on a 128×160 ST7735 TFT. A rotary encoder scrolls; the button refreshes.
+
+## Architecture (near-zero cost)
+
+| Piece | Choice | Why |
+|---|---|---|
+| Upload website | **GitHub Pages** (static) | Free hosting; kids need no GitHub account |
+| API + private storage | **Cloudflare Worker + R2** | Free tier is enough for this; drawings are not public URLs |
+| Device | ESP32 polls HTTPS every few minutes | No inbound ports; works behind company IoT Wi-Fi |
+
+### Auth model (drawings stay private)
+
+- **Family** sends `X-Upload-Code` (shared secret). The static site never holds privileged storage keys.
+- **Device** sends `Authorization: Bearer <DEVICE_TOKEN>` and `X-Device-Id`. It can only list/download its own prefix in R2 (`devices/<DEVICE_ID>/…`).
+- R2 objects are **not** publicly readable. GitHub credentials are never on the website or firmware.
+
+### Why not “GitHub Pages alone”?
+
+Pages cannot accept uploads or keep private blobs. Azure Blob + Functions also works if you prefer company Azure later; Cloudflare is simpler for a personal free-tier MVP and avoids waiting on company cloud approval.
+
+### Free-tier limits (approx., check current Cloudflare docs)
+
+- Workers: generous daily request quota on the free plan
+- R2: 10 GB storage, 1 M Class A + 10 M Class B ops / month on the free allowance
+- GitHub Pages: fine for a tiny static site
+
+For a family uploading a few drawings a day, cost should stay **$0**.
+
+### Company IoT Wi-Fi notes
+
+- Register the XIAO’s **Wi-Fi MAC** with IT before expecting a DHCP lease. Use the `wifi_mac_test` sketch; Serial + TFT show the MAC.
+- Outbound HTTPS to `*.workers.dev` (or your custom domain) must be allowed. If the network does TLS inspection, you may need to trust a corporate CA in firmware later (`setInsecure()` is used for the MVP).
+- Do not put company Wi-Fi passwords in Git.
+
+## Hardware
+
+- Seeed Studio XIAO ESP32-C6  
+- 1.8" 128×160 SPI TFT (ST7735B; J1 = 3.3 V)  
+- EC11 rotary encoder + push switch  
+- 3.7 V 500 mAh LiPo on XIAO battery pads  
+
+### Wiring
+
+| Component | XIAO pin |
+|---|---|
+| TFT RST | D2 |
+| TFT CS | D3 |
+| TFT D/C | D4 |
+| TFT DIN / MOSI | D10 |
+| TFT CLK / SCK | D8 |
+| TFT VCC + BL | 3V3 |
+| TFT GND | GND |
+| Encoder A | D0 |
+| Encoder B | D1 |
+| Encoder common | GND |
+| Encoder switch | D5 ↔ GND |
+
+## Repository layout
+
+```
+firmware/wifi_mac_test/   # MAC + Wi-Fi connectivity smoke test
+firmware/desktop_buddy/   # Full buddy firmware
+web/                      # Phone-friendly upload UI (GitHub Pages)
+backend/cloudflare-worker # Private upload/list/download API
+```
+
+## 1) Wi-Fi / MAC test (Arduino IDE)
+
+1. Board package: **esp32 by Espressif** → board **Seeed XIAO ESP32-C6**
+2. Libraries: **Adafruit GFX**, **Adafruit ST7735 and ST7789 Library**
+3. Copy `firmware/wifi_mac_test/secrets.h.example` → `secrets.h`
+4. Set `WIFI_SSID` / `WIFI_PASSWORD` locally (never commit `secrets.h`)
+5. Open `wifi_mac_test.ino`, flash, open Serial Monitor 115200
+
+If the panel looks wrong, change `tft.initR(INITR_BLACKTAB)` to `INITR_GREENTAB`, `INITR_REDTAB`, or `INITR_18GREENTAB`.
+
+Give IT the printed MAC for IoT registration.
+
+## 2) Cloudflare backend (you run these once)
+
+Prerequisites: a free Cloudflare account, Node.js 18+.
+
+```bash
+cd backend/cloudflare-worker
+npm install
+npx wrangler login
+npx wrangler r2 bucket create desktop-buddy-drawings
+npx wrangler secret put UPLOAD_CODE      # short family code, e.g. four words
+npx wrangler secret put DEVICE_TOKEN    # long random string
+# optional, lock CORS to your Pages origin:
+# npx wrangler secret put ALLOWED_ORIGIN
+npx wrangler deploy
+```
+
+Note the Worker URL, e.g. `https://desktop-buddy-api.<subdomain>.workers.dev`.
+
+Edit `wrangler.toml` `[vars] DEVICE_ID` if you want a different id (must match firmware).
+
+## 3) Upload website
+
+### Local try
+
+Open `web/index.html` via any static server, or deploy to GitHub Pages:
+
+**Settings → Pages → Deploy from branch → `/web` or root after copying.**
+
+Easiest path for this repo: enable Pages on branch `main`, folder `/web` if supported, or use Actions. For a quick test, any static host works. Enter:
+
+- Family upload code (same as `UPLOAD_CODE`)
+- API URL (Worker base URL)
+
+The browser **resizes** the image to fit inside 128×160 (aspect ratio preserved, letterboxed on device), converts to packed **RGB565** (`.rgb565` / `DBUDY1` format), and POSTs to `/api/upload`.
+
+Kids only need the page URL + upload code — **no GitHub login**.
+
+## 4) Buddy firmware
+
+1. Extra library: **ArduinoJson** (v7)
+2. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h`
+3. Fill Wi-Fi, `DEVICE_ID`, `DEVICE_TOKEN`, `API_BASE_URL`
+4. Flash `desktop_buddy.ino`
+
+### Device behaviour
+
+| State | Meaning |
+|---|---|
+| Connecting Wi-Fi | Associating / waiting for lease |
+| Online | Connected; syncing |
+| No drawings yet | Empty library |
+| `n/m` caption | Showing drawing n of m |
+| Download failed | Will retry on next poll / button |
+| Wi-Fi lost | Auto-reconnect |
+
+- **Rotate** encoder: previous / next drawing  
+- **Press** encoder: refresh from cloud now  
+- Poll interval: 5 minutes (`POLL_INTERVAL_MS` in `config.h`)  
+- Keeps up to **20** drawings in LittleFS (~40 KB each RGB565 ≈ 800 KB). Cloud R2 keeps up to **50** (Worker prunes older).
+
+## What I need from you (before Azure / public go-live)
+
+Nothing in this repo changes company Azure. To go live you only need to:
+
+1. Confirm IoT Wi-Fi registration for MAC `9C:CC:01:18:9A:4C` (from your flash log).
+2. Create Cloudflare account + run the Wrangler commands above (or ask me after `wrangler login` on a machine I can use).
+3. Put real values in local `secrets.h` / Wrangler secrets — **not** in chat if you can avoid it.
+4. Enable GitHub Pages for `web/`.
+5. Optional later: custom domain, corporate TLS CA pinning, Azure Blob instead of R2.
+
+## Security checklist
+
+- [ ] `secrets.h` gitignored  
+- [ ] Upload code not embedded in the public repo  
+- [ ] Device token only on the device + Worker secret store  
+- [ ] R2 bucket has no public access  
+- [ ] Drawings not linked from a public CDN  
+
+## Testing without hardware
+
+- Worker: `npm run dev` then `curl` health/upload with headers  
+- Web: open UI, pick an image, confirm preview  
+- Firmware compile: Arduino IDE / cli on your Mac with the board package installed (not available in this cloud agent)
