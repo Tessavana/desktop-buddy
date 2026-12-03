@@ -7,9 +7,10 @@
 // Hardware SPI: MOSI=D10, SCK=D8 on XIAO ESP32-C6
 
 // initR options: INITR_BLACKTAB, INITR_GREENTAB, INITR_REDTAB, INITR_18GREENTAB
+// BLACKTAB matches the working wifi_mac_test sketch (avoids greentab color cast).
 #define TFT_INIT_TAB INITR_BLACKTAB
-// Landscape: usable area 160 wide × 128 tall (try TFT_ROTATION 3 if mirrored)
-#define TFT_ROTATION 1
+// Landscape: 160 wide × 128 tall. Rotation 3 (not 1) — upright for this panel mount.
+#define TFT_ROTATION 3
 #define TFT_WIDTH    160
 #define TFT_HEIGHT   128
 #define CAPTION_H    12

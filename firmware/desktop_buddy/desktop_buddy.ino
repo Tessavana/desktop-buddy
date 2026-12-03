@@ -116,19 +116,22 @@ void setState(UiState s, const String& detail = "") {
 void enterPowerOff() {
   displayOff = true;
   uiState = UiState::PowerOff;
+  noInterrupts();
+  encDelta = 0;
+  interrupts();
   tft.fillScreen(ST77XX_BLACK);
-  // Best-effort blank; many ST7735 boards hard-wire BL to 3V3.
-  Serial.println("Display power-off (blank). Press knob to wake.");
+  // BL is often hard-wired to 3V3 — still blank pixels + panel sleep.
+  tft.enableDisplay(false);  // ST77XX_DISPOFF
+  tft.enableSleep(true);     // ST77XX_SLPIN
+  Serial.println("Display power-off (blank+sleep). Press knob to wake.");
 }
 
 void wakeFromPowerOff() {
+  tft.enableSleep(false);    // ST77XX_SLPOUT
+  delay(120);
+  tft.enableDisplay(true);   // ST77XX_DISPON
   displayOff = false;
   Serial.println("Display wake");
-  if (drawingCount > 0) {
-    // showDrawingAt defined below
-  } else {
-    setState(UiState::Online, "Waking...");
-  }
 }
 
 // --- Encoder (simple ISR quadrature) ---
@@ -145,16 +148,17 @@ void IRAM_ATTR onEncoder() {
   encPrev = curr;
 }
 
-void IRAM_ATTR onButton() {
-  static uint32_t last = 0;
+// Power button is polled in loop() — more reliable than ISR-only on EC11.
+void pollPowerButton() {
+  static bool wasDown = false;
+  static uint32_t lastEdgeMs = 0;
+  const bool down = digitalRead(ENC_BTN) == LOW;
   const uint32_t now = millis();
-  if (now - last < 40) {
-    return;
-  }
-  last = now;
-  if (digitalRead(ENC_BTN) == LOW) {
+  if (down && !wasDown && (now - lastEdgeMs) > 180) {
     btnPressed = true;
+    lastEdgeMs = now;
   }
+  wasDown = down;
 }
 
 void setupEncoder() {
@@ -164,7 +168,6 @@ void setupEncoder() {
   encPrev = ((digitalRead(ENC_A) ? 1 : 0) << 1) | (digitalRead(ENC_B) ? 1 : 0);
   attachInterrupt(digitalPinToInterrupt(ENC_A), onEncoder, CHANGE);
   attachInterrupt(digitalPinToInterrupt(ENC_B), onEncoder, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(ENC_BTN), onButton, FALLING);
 }
 
 // --- Filesystem / drawings ---
@@ -234,10 +237,12 @@ bool saveManifest() {
 }
 
 void drawCaption(int index) {
-  tft.fillRect(0, TFT_HEIGHT - CAPTION_H, TFT_WIDTH, CAPTION_H, ST77XX_BLACK);
+  const int panelW = tft.width();
+  const int panelH = tft.height();
+  tft.fillRect(0, panelH - CAPTION_H, panelW, CAPTION_H, ST77XX_BLACK);
   tft.setTextColor(ST77XX_WHITE);
   tft.setTextSize(1);
-  tft.setCursor(2, TFT_HEIGHT - CAPTION_H + 2);
+  tft.setCursor(2, panelH - CAPTION_H + 2);
   String name = drawingNames[index];
   if (name.isEmpty()) name = "untitled";
   if (name.length() > 18) {
@@ -304,36 +309,46 @@ bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
   return true;
 }
 
-// Toilet-paper unroll: full-width horizontal roll of the new frame.
-// dir > 0: paper feeds from the right (new enters right → left).
-// dir < 0: paper feeds from the left  (new enters left → right).
+static int encoderPending() {
+  noInterrupts();
+  const int d = encDelta;
+  interrupts();
+  return d;
+}
+
+// Near-instant toilet-paper wipe along the long (landscape) axis.
+// dir > 0: paper feeds from the right; dir < 0: from the left.
+// Skips remaining frames if more encoder turns are already queued.
 void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir) {
-  const int strip = 8;  // columns per tick — readable unroll across 160px
-  for (int revealed = strip; revealed <= viewW; revealed += strip) {
-    const int show = (revealed > viewW) ? viewW : revealed;
+  if (encoderPending() != 0) {
+    tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
+    return;
+  }
+
+  const int steps = 3;  // few large strips, no delays
+  for (int s = 1; s <= steps; s++) {
+    if (encoderPending() != 0) break;
+    const int show = (viewW * s) / steps;
     if (dir >= 0) {
-      // Incoming from right: left side black (old scrolled off), right = new[0..show)
-      if (show < viewW) {
-        tft.fillRect(0, 0, viewW - show, viewH, ST77XX_BLACK);
-      }
+      const int dstX = viewW - show;
+      if (dstX > 0) tft.fillRect(0, 0, dstX, viewH, ST77XX_BLACK);
+      tft.startWrite();
       for (int y = 0; y < viewH; y++) {
-        tft.drawRGBBitmap(viewW - show, y, frame + (size_t)y * viewW, show, 1);
+        tft.setAddrWindow(dstX, y, show, 1);
+        tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
       }
+      tft.endWrite();
     } else {
-      // Incoming from left: left = new[0..show), right black
+      tft.startWrite();
       for (int y = 0; y < viewH; y++) {
-        tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, show, 1);
+        tft.setAddrWindow(0, y, show, 1);
+        tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
       }
-      if (show < viewW) {
-        tft.fillRect(show, 0, viewW - show, viewH, ST77XX_BLACK);
-      }
+      tft.endWrite();
+      if (show < viewW) tft.fillRect(show, 0, viewW - show, viewH, ST77XX_BLACK);
     }
-    delay(6);
   }
-  // Final full paint (exact)
-  for (int y = 0; y < viewH; y++) {
-    tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, viewW, 1);
-  }
+  tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
 }
 
 bool showDrawingAt(int index, int slideDir = 0) {
@@ -343,8 +358,16 @@ bool showDrawingAt(int index, int slideDir = 0) {
     return false;
   }
 
-  const int viewW = TFT_WIDTH;
-  const int viewH = TFT_HEIGHT - CAPTION_H;
+  // Use live panel size after setRotation so wipe follows the long 160 axis.
+  const int panelW = tft.width();
+  const int panelH = tft.height();
+  const int viewW = panelW;
+  const int viewH = panelH - CAPTION_H;
+  if (viewW < viewH) {
+    // Portrait would wipe the short side — refuse and log (config/rotation bug).
+    Serial.printf("TFT not landscape (%dx%d); check TFT_ROTATION\n", panelW, panelH);
+  }
+
   uint16_t* frame = (uint16_t*)malloc((size_t)viewW * (size_t)viewH * sizeof(uint16_t));
   if (!frame) {
     setState(UiState::DownloadFailed, "Out of RAM");
@@ -359,9 +382,7 @@ bool showDrawingAt(int index, int slideDir = 0) {
   if (slideDir != 0) {
     toiletPaperRoll(frame, viewW, viewH, slideDir);
   } else {
-    for (int y = 0; y < viewH; y++) {
-      tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, viewW, 1);
-    }
+    tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
   }
   free(frame);
 
@@ -685,6 +706,8 @@ void setup() {
 
   tft.initR(TFT_INIT_TAB);
   tft.setRotation(TFT_ROTATION);
+  Serial.printf("TFT init tab=%d rot=%d size=%dx%d\n",
+                (int)TFT_INIT_TAB, (int)TFT_ROTATION, tft.width(), tft.height());
   setState(UiState::Boot);
 
   setupEncoder();
@@ -737,7 +760,9 @@ void loop() {
     ensureWifi();
   }
 
-  // Knob press = power toggle (not sync)
+  pollPowerButton();
+
+  // Knob press = power toggle (not sync). While off, ignore encoder.
   if (btnPressed) {
     btnPressed = false;
     if (displayOff) {
@@ -749,33 +774,36 @@ void loop() {
     }
   }
 
-  // Carousel: one toilet-paper roll per encoder detent/click
-  int delta = 0;
-  noInterrupts();
-  delta = encDelta;
-  if (delta > 1) {
-    encDelta = delta - 1;
-    delta = 1;
-  } else if (delta < -1) {
-    encDelta = delta + 1;
-    delta = -1;
-  } else {
+  if (displayOff) {
+    // Drop any encoder noise while blanked.
+    noInterrupts();
     encDelta = 0;
-  }
-  interrupts();
-  if (!displayOff && delta != 0 && drawingCount > 0) {
-    const int step = (delta > 0) ? 1 : -1;
-    int next = currentIndex + step;
-    if (next < 0) next = drawingCount - 1;
-    if (next >= drawingCount) next = 0;
-    showDrawingAt(next, step);  // full-width horizontal unroll in turn direction
+    interrupts();
+  } else {
+    // Drain the whole encoder queue so we stay responsive under fast twists.
+    int delta = 0;
+    noInterrupts();
+    delta = encDelta;
+    encDelta = 0;
+    interrupts();
+    if (delta != 0 && drawingCount > 0) {
+      const int step = (delta > 0) ? 1 : -1;
+      const int moves = abs(delta);
+      int next = currentIndex;
+      for (int i = 0; i < moves; i++) {
+        next += step;
+        if (next < 0) next = drawingCount - 1;
+        if (next >= drawingCount) next = 0;
+      }
+      // Single detent → quick paper wipe; multi-detent → snap to final.
+      showDrawingAt(next, moves == 1 ? step : 0);
+    }
   }
 
-  // Timer sync only
+  // Timer sync only (still runs while blanked; does not paint)
   if (WiFi.status() == WL_CONNECTED && millis() - lastPollMs >= POLL_INTERVAL_MS) {
     syncDrawings();
   }
 
-  // Light idle when screen is off
-  delay(displayOff ? 50 : 5);
+  delay(displayOff ? 40 : 4);
 }

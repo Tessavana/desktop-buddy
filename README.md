@@ -56,9 +56,10 @@ Landscape TFT (**160×128**). Drawings letterbox to fit; the drawer **name** sho
 | WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
 | Black screen | Powered off — **press knob to wake** |
 
-- **Rotate** the encoder → one toilet-paper horizontal roll per click (wraps both ways)  
-- **Press** the encoder → **power on/off** (blank screen; not sync)  
+- **Rotate** the encoder → quick landscape paper wipe per click (catches up if you spin fast)  
+- **Press** the encoder → **power on/off** (blank + ST7735 sleep; press again to wake)  
 - Auto-poll every **30 seconds** for new drawings; Wi-Fi reconnects automatically  
+- Panel: `INITR_BLACKTAB`, `TFT_ROTATION 3`, landscape **160×128**  
 
 SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it).
 
