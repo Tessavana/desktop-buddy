@@ -25,6 +25,18 @@
 #include "config.h"
 #include "secrets.h"
 
+// Classic typedefs — Arduino-ESP32 2.x is happier with these than inline C++ structs.
+typedef struct {
+  bool ok;
+  int code;
+  size_t bytes;
+} HttpFileResult;
+
+typedef struct {
+  int code;
+  String body;
+} HttpTextResult;
+
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 
 enum class UiState : uint8_t {
@@ -451,14 +463,11 @@ bool ensureWifi() {
   return false;
 }
 
-struct HttpFileResult {
-  bool ok = false;
-  int code = -1;
-  size_t bytes = 0;
-};
-
 HttpFileResult httpGetToFile(const String& url, const String& path) {
   HttpFileResult out;
+  out.ok = false;
+  out.code = -1;
+  out.bytes = 0;
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
@@ -562,13 +571,10 @@ HttpFileResult httpGetToFile(const String& url, const String& path) {
   return out;
 }
 
-struct HttpTextResult {
-  int code = -1;
-  String body;
-};
-
 HttpTextResult httpGetString(const String& url) {
   HttpTextResult out;
+  out.code = -1;
+  out.body = "";
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
