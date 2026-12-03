@@ -111,7 +111,7 @@ Then redeploy (`npx wrangler deploy`) so the code default (or secret) is live.
 
 Live site: **https://tessavana.github.io/desktop-buddy/**
 
-Kids see a classic Windows Paint–style page: draw on the canvas, enter a **Name**, hit **Send**. No upload code, no API URL field, no file picker.
+Kids see **Taco's Paint** — a classic Windows 95/98 Paint–style page: draw on the canvas, enter a **Name**, hit **Send**, then browse **Taco's gallery** of everything created. No upload code, no API URL field, no file picker.
 
 ### API base URL
 
@@ -123,7 +123,20 @@ const API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
 
 Change that one line if the Worker URL ever moves, then push to `main` so Pages redeploys.
 
-On Send, the browser resizes the drawing to fit **128×160** (aspect ratio preserved), packs **RGB565 / DBUDY1**, and POSTs to `/api/upload` with header `X-Drawing-Name`. The Worker stores the optional name in R2 `customMetadata`.
+On Send, the browser resizes the drawing to fit **128×160**, packs **RGB565 / DBUDY1** for the desk device, and also uploads a **PNG preview**. The Worker stores both in R2 (`*.rgb565` + `*.preview.png`) with the drawer name in `customMetadata`.
+
+Public gallery API (after Worker deploy):
+
+- `GET /api/drawings` → `{ drawings: [{ id, name, uploaded, previewUrl }] }`
+- `GET /api/drawings/:id/preview` → PNG thumbnail
+
+**After pulling Worker changes**, redeploy from your machine:
+
+```bash
+cd backend/cloudflare-worker
+git pull
+npx wrangler deploy
+```
 
 ## 4) Buddy firmware
 

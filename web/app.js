@@ -2,7 +2,6 @@ const TARGET_W = 128;
 const TARGET_H = 160;
 const MAGIC = "DBUDY1";
 
-/* Classic Paint default palette (2×14) */
 const COLORS = [
   "#000000", "#808080", "#800000", "#808000", "#008000", "#008080", "#000080",
   "#800080", "#808040", "#004040", "#0080ff", "#004080", "#8000ff", "#804000",
@@ -29,7 +28,9 @@ const HELP = {
   roundrect: "Draws a rounded rectangle.",
 };
 
-const LIVE_TOOLS = new Set(["pencil", "brush", "eraser", "fill", "eyedropper", "spray", "line", "rect", "ellipse"]);
+const LIVE_TOOLS = new Set([
+  "pencil", "brush", "eraser", "fill", "eyedropper", "spray", "line", "rect", "ellipse",
+]);
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -38,10 +39,18 @@ const fgSwatch = document.getElementById("fgSwatch");
 const bgSwatch = document.getElementById("bgSwatch");
 const drawerName = document.getElementById("drawerName");
 const sendBtn = document.getElementById("send");
+const clearBtn = document.getElementById("clearCanvas");
 const statusEl = document.getElementById("status");
 const statusHelp = document.getElementById("statusHelp");
 const statusCoords = document.getElementById("statusCoords");
 const statusSize = document.getElementById("statusSize");
+const libraryGrid = document.getElementById("libraryGrid");
+const libraryEmpty = document.getElementById("libraryEmpty");
+const libraryStatus = document.getElementById("libraryStatus");
+const refreshLibraryBtn = document.getElementById("refreshLibrary");
+const previewDialog = document.getElementById("previewDialog");
+const previewImg = document.getElementById("previewImg");
+const previewCaption = document.getElementById("previewCaption");
 const toolButtons = [...document.querySelectorAll(".tool[data-tool]")];
 const sizeButtons = [...document.querySelectorAll(".opt-line")];
 
@@ -55,6 +64,11 @@ let lastY = 0;
 let startX = 0;
 let startY = 0;
 let snapshot = null;
+
+function apiBase() {
+  const raw = (typeof API_BASE === "string" && API_BASE) || "";
+  return raw.trim().replace(/\/$/, "");
+}
 
 function setAppStatus(text, kind = "") {
   statusEl.textContent = text;
@@ -139,17 +153,15 @@ function pickColor(x, y) {
   const px = Math.max(0, Math.min(canvas.width - 1, Math.floor(x)));
   const py = Math.max(0, Math.min(canvas.height - 1, Math.floor(y)));
   const data = ctx.getImageData(px, py, 1, 1).data;
-  const hex = "#" + [data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, "0")).join("");
+  const hex =
+    "#" + [data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, "0")).join("");
   color = hex;
   fgSwatch.style.background = hex;
 }
 
 function hexToRgb(hex) {
   const n = hex.replace("#", "");
-  const v = parseInt(
-    n.length === 3 ? n.split("").map((c) => c + c).join("") : n,
-    16
-  );
+  const v = parseInt(n.length === 3 ? n.split("").map((c) => c + c).join("") : n, 16);
   return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
 }
 
@@ -334,7 +346,7 @@ function encodeRgb565(imageData, w, h) {
   return out;
 }
 
-function buildPayload() {
+function buildPayloadCanvases() {
   const { w, h } = fitContain(canvas.width, canvas.height, TARGET_W, TARGET_H);
   const off = document.createElement("canvas");
   off.width = w;
@@ -344,12 +356,81 @@ function buildPayload() {
   octx.fillRect(0, 0, w, h);
   octx.drawImage(canvas, 0, 0, w, h);
   const imageData = octx.getImageData(0, 0, w, h);
-  return { payload: encodeRgb565(imageData, w, h), w, h };
+  return { payload: encodeRgb565(imageData, w, h), previewCanvas: off, w, h };
 }
 
-function apiBase() {
-  const raw = (typeof API_BASE === "string" && API_BASE) || "";
-  return raw.trim().replace(/\/$/, "");
+function canvasToPngBlob(sourceCanvas) {
+  return new Promise((resolve, reject) => {
+    sourceCanvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Could not make PNG preview"))),
+      "image/png"
+    );
+  });
+}
+
+function formatWhen(iso) {
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch (_) {
+    return iso || "";
+  }
+}
+
+async function loadLibrary() {
+  const base = apiBase();
+  libraryStatus.textContent = "Loading gallery…";
+  libraryEmpty.classList.add("hidden");
+  try {
+    const res = await fetch(`${base}/api/drawings`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const drawings = data.drawings || [];
+    libraryGrid.innerHTML = "";
+    if (!drawings.length) {
+      libraryEmpty.classList.remove("hidden");
+      libraryStatus.textContent = "";
+      return;
+    }
+    for (const d of drawings) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "library-card";
+      const previewSrc = d.previewUrl?.startsWith("http")
+        ? d.previewUrl
+        : `${base}${d.previewUrl || `/api/drawings/${encodeURIComponent(d.id)}/preview`}`;
+      btn.innerHTML = `
+        <img src="${previewSrc}" alt="Drawing by ${d.name || "someone"}" loading="lazy" />
+        <span class="lib-name"></span>
+        <span class="lib-date"></span>
+      `;
+      btn.querySelector(".lib-name").textContent = d.name || "untitled";
+      btn.querySelector(".lib-date").textContent = formatWhen(d.uploaded);
+      btn.querySelector("img").addEventListener("error", (ev) => {
+        ev.target.replaceWith(Object.assign(document.createElement("div"), {
+          className: "lib-missing",
+          textContent: "No preview",
+          style: "aspect-ratio:4/5;display:grid;place-items:center;background:#fff;border:1px inset #808080;font-size:10px;color:#808080;",
+        }));
+      });
+      btn.addEventListener("click", () => {
+        previewImg.src = previewSrc;
+        previewImg.alt = d.name || "Drawing";
+        previewCaption.textContent = `${d.name || "untitled"} · ${formatWhen(d.uploaded)}`;
+        previewDialog.showModal();
+      });
+      libraryGrid.appendChild(btn);
+    }
+    libraryStatus.textContent = `${drawings.length} drawing${drawings.length === 1 ? "" : "s"}`;
+  } catch (err) {
+    console.error(err);
+    libraryGrid.innerHTML = "";
+    libraryEmpty.classList.add("hidden");
+    libraryStatus.textContent =
+      err.message || "Could not load gallery (is the Worker deployed with /api/drawings?).";
+  }
 }
 
 async function sendDrawing() {
@@ -366,7 +447,20 @@ async function sendDrawing() {
     return;
   }
 
-  const { payload, w, h } = buildPayload();
+  const { payload, previewCanvas, w, h } = buildPayloadCanvases();
+  let previewBlob;
+  try {
+    previewBlob = await canvasToPngBlob(previewCanvas);
+  } catch (err) {
+    setAppStatus(err.message || "Preview failed", "error");
+    return;
+  }
+
+  const form = new FormData();
+  form.append("file", new Blob([payload], { type: "application/octet-stream" }), "drawing.rgb565");
+  form.append("preview", previewBlob, "preview.png");
+  form.append("name", name);
+
   sendBtn.disabled = true;
   setAppStatus("Sending…");
 
@@ -374,14 +468,14 @@ async function sendDrawing() {
     const res = await fetch(`${base}/api/upload`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/octet-stream",
         "X-Drawing-Name": name,
       },
-      body: payload,
+      body: form,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     setAppStatus(`Sent! Thanks, ${name} (${w}×${h})`, "ok");
+    await loadLibrary();
   } catch (err) {
     console.error(err);
     setAppStatus(err.message || "Upload failed", "error");
@@ -406,7 +500,6 @@ COLORS.forEach((hex) => {
     bgColor = hex;
     bgSwatch.style.background = hex;
   });
-  /* Long-press on touch ≈ background color */
   let pressTimer = null;
   btn.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch") return;
@@ -449,8 +542,14 @@ canvas.addEventListener("pointerleave", (e) => {
 });
 
 sendBtn.addEventListener("click", sendDrawing);
+clearBtn.addEventListener("click", () => {
+  clearCanvas();
+  setAppStatus("Canvas cleared");
+});
+refreshLibraryBtn.addEventListener("click", () => loadLibrary());
 
 clearCanvas();
 selectTool("pencil");
 selectSize(1);
 setAppStatus("Draw something, enter your name, then Send.");
+loadLibrary();

@@ -2,9 +2,8 @@
  * Desktop Buddy API — Cloudflare Worker + R2
  *
  * Auth model:
- * - Upload is open (intentional): anyone with the Pages URL can POST a drawing.
+ * - Upload + public gallery are open (intentional).
  * - Device read: Authorization Bearer DEVICE_TOKEN + X-Device-Id matching DEVICE_ID.
- * Drawings are private in R2 (not public URLs). Kids never need a GitHub account.
  */
 
 const CORS_HEADERS_BASE = {
@@ -13,9 +12,10 @@ const CORS_HEADERS_BASE = {
     "Content-Type, Authorization, X-Device-Id, X-Drawing-Name",
 };
 
+const PAGES_ORIGIN = "https://tessavana.github.io";
+
 function corsHeaders(env) {
-  // Default to the GitHub Pages origin. Override with secret ALLOWED_ORIGIN if needed.
-  const origin = env.ALLOWED_ORIGIN || "https://tessavana.github.io";
+  const origin = env.ALLOWED_ORIGIN || PAGES_ORIGIN;
   return {
     ...CORS_HEADERS_BASE,
     "Access-Control-Allow-Origin": origin,
@@ -69,33 +69,6 @@ function sanitizeName(raw) {
   return raw.trim().slice(0, 40).replace(/[^\w\s.'\-]/gu, "").trim();
 }
 
-async function listDrawings(env, deviceId) {
-  const prefix = devicePrefix(deviceId);
-  const listed = await env.DRAWINGS.list({ prefix });
-  const drawings = (listed.objects || [])
-    .filter((o) => o.key.endsWith(".rgb565"))
-    .map((o) => {
-      const id = o.key.slice(prefix.length).replace(/\.rgb565$/, "");
-      return {
-        id,
-        size: o.size,
-        uploaded: o.uploaded,
-      };
-    })
-    .sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded));
-  return drawings;
-}
-
-async function pruneOld(env, deviceId, keep) {
-  const drawings = await listDrawings(env, deviceId);
-  const max = Number(keep || env.MAX_DRAWINGS || 50);
-  if (drawings.length <= max) return;
-  const toDelete = drawings.slice(0, drawings.length - max);
-  await Promise.all(
-    toDelete.map((d) => env.DRAWINGS.delete(`${devicePrefix(deviceId)}${d.id}.rgb565`))
-  );
-}
-
 function isValidRgb565(buf) {
   if (!buf || buf.byteLength < 12) return false;
   const u8 = new Uint8Array(buf);
@@ -109,6 +82,60 @@ function isValidRgb565(buf) {
   return buf.byteLength === expected;
 }
 
+function isPng(buf) {
+  if (!buf || buf.byteLength < 8) return false;
+  const u8 = new Uint8Array(buf);
+  return (
+    u8[0] === 0x89 &&
+    u8[1] === 0x50 &&
+    u8[2] === 0x4e &&
+    u8[3] === 0x47 &&
+    u8[4] === 0x0d &&
+    u8[5] === 0x0a &&
+    u8[6] === 0x1a &&
+    u8[7] === 0x0a
+  );
+}
+
+async function listDeviceRgb565(env, deviceId) {
+  const prefix = devicePrefix(deviceId);
+  const listed = await env.DRAWINGS.list({
+    prefix,
+    include: ["customMetadata", "httpMetadata"],
+  });
+  return (listed.objects || []).filter((o) => o.key.endsWith(".rgb565"));
+}
+
+async function listDrawingsForDevice(env, deviceId) {
+  const prefix = devicePrefix(deviceId);
+  const objects = await listDeviceRgb565(env, deviceId);
+  return objects
+    .map((o) => {
+      const id = o.key.slice(prefix.length).replace(/\.rgb565$/, "");
+      return {
+        id,
+        size: o.size,
+        uploaded: o.uploaded,
+        name: o.customMetadata?.name || "",
+      };
+    })
+    .sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded));
+}
+
+async function pruneOld(env, deviceId, keep) {
+  const drawings = await listDrawingsForDevice(env, deviceId);
+  const max = Number(keep || env.MAX_DRAWINGS || 50);
+  if (drawings.length <= max) return;
+  const toDelete = drawings.slice(0, drawings.length - max);
+  const prefix = devicePrefix(deviceId);
+  await Promise.all(
+    toDelete.flatMap((d) => [
+      env.DRAWINGS.delete(`${prefix}${d.id}.rgb565`),
+      env.DRAWINGS.delete(`${prefix}${d.id}.preview.png`),
+    ])
+  );
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -117,27 +144,62 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
 
-    // Health
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json(env, { ok: true, service: "desktop-buddy-api" });
     }
 
-    // Upload (open — no family code; still validates RGB565 payload)
+    // Public gallery list
+    if (url.pathname === "/api/drawings" && request.method === "GET") {
+      const deviceId = env.DEVICE_ID;
+      const drawings = await listDrawingsForDevice(env, deviceId);
+      const items = drawings
+        .slice()
+        .reverse()
+        .map((d) => ({
+          id: d.id,
+          name: d.name || "untitled",
+          uploaded: d.uploaded,
+          previewUrl: `/api/drawings/${encodeURIComponent(d.id)}/preview`,
+        }));
+      return json(env, { deviceId, drawings: items });
+    }
+
+    // Public preview PNG
+    const previewMatch = url.pathname.match(/^\/api\/drawings\/([^/]+)\/preview\/?$/);
+    if (previewMatch && request.method === "GET") {
+      const deviceId = env.DEVICE_ID;
+      const id = decodeURIComponent(previewMatch[1]);
+      if (!/^[a-z0-9-]+$/i.test(id)) return notFound(env);
+      const key = `${devicePrefix(deviceId)}${id}.preview.png`;
+      const obj = await env.DRAWINGS.get(key);
+      if (!obj) return notFound(env);
+      const headers = new Headers(corsHeaders(env));
+      headers.set("Content-Type", "image/png");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(obj.body, { status: 200, headers });
+    }
+
+    // Upload: multipart preferred (rgb565 + optional PNG preview)
     if (url.pathname === "/api/upload" && request.method === "POST") {
       const deviceId = env.DEVICE_ID;
       const ct = request.headers.get("Content-Type") || "";
       let bytes;
+      let previewBytes = null;
       let name = sanitizeName(request.headers.get("X-Drawing-Name") || "");
 
       if (ct.includes("multipart/form-data")) {
         const form = await request.formData();
-        const file = form.get("file");
+        const file = form.get("file") || form.get("drawing");
         if (!file || typeof file.arrayBuffer !== "function") {
           return json(env, { error: "Missing file" }, 400);
         }
         bytes = await file.arrayBuffer();
         const formName = form.get("name") || form.get("drawingName");
         if (formName) name = sanitizeName(String(formName));
+        const preview = form.get("preview");
+        if (preview && typeof preview.arrayBuffer === "function") {
+          previewBytes = await preview.arrayBuffer();
+        }
       } else {
         bytes = await request.arrayBuffer();
       }
@@ -145,29 +207,52 @@ export default {
       if (!isValidRgb565(bytes)) {
         return json(env, { error: "Invalid rgb565 payload" }, 400);
       }
+      if (previewBytes && !isPng(previewBytes)) {
+        return json(env, { error: "Preview must be PNG" }, 400);
+      }
+      if (previewBytes && previewBytes.byteLength > 400_000) {
+        return json(env, { error: "Preview too large" }, 400);
+      }
 
       const id = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
-      const key = `${devicePrefix(deviceId)}${id}.rgb565`;
+      const prefix = devicePrefix(deviceId);
       const customMetadata = {};
       if (name) customMetadata.name = name;
-      await env.DRAWINGS.put(key, bytes, {
+
+      await env.DRAWINGS.put(`${prefix}${id}.rgb565`, bytes, {
         httpMetadata: { contentType: "application/octet-stream" },
         customMetadata,
       });
+
+      if (previewBytes) {
+        await env.DRAWINGS.put(`${prefix}${id}.preview.png`, previewBytes, {
+          httpMetadata: { contentType: "image/png" },
+          customMetadata,
+        });
+      }
+
       await pruneOld(env, deviceId, env.MAX_DRAWINGS);
-      return json(env, { ok: true, id, deviceId, name: name || undefined });
+      return json(env, {
+        ok: true,
+        id,
+        deviceId,
+        name: name || undefined,
+        previewUrl: previewBytes
+          ? `/api/drawings/${encodeURIComponent(id)}/preview`
+          : undefined,
+      });
     }
 
-    // Device list
+    // Device list (auth)
     const listMatch = url.pathname.match(/^\/api\/devices\/([^/]+)\/drawings\/?$/);
     if (listMatch && request.method === "GET") {
       const deviceId = decodeURIComponent(listMatch[1]);
       if (!requireDevice(request, env, deviceId)) return unauthorized(env);
-      const drawings = await listDrawings(env, deviceId);
+      const drawings = await listDrawingsForDevice(env, deviceId);
       return json(env, { deviceId, drawings });
     }
 
-    // Device download
+    // Device download (auth)
     const getMatch = url.pathname.match(/^\/api\/devices\/([^/]+)\/drawings\/([^/]+)\/?$/);
     if (getMatch && request.method === "GET") {
       const deviceId = decodeURIComponent(getMatch[1]);

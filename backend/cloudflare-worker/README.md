@@ -12,4 +12,11 @@ npx wrangler secret put DEVICE_TOKEN
 npx wrangler deploy
 ```
 
-Upload (`POST /api/upload`) is open — no family code. Device list/download still require `DEVICE_TOKEN`.
+Upload (`POST /api/upload`) is open — multipart `file` (rgb565) + optional `preview` (PNG) + `name`.
+
+Public gallery:
+
+- `GET /api/drawings`
+- `GET /api/drawings/:id/preview`
+
+Device list/download still require `DEVICE_TOKEN`.

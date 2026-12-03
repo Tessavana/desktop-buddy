@@ -3,19 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>untitled - Paint</title>
+  <title>Taco's Paint — Desktop Buddy</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="desktop">
-    <div class="paint-window" role="application" aria-label="Paint">
+    <header class="brand-bar">
+      <strong>Taco's Paint</strong>
+      <span>Draw for the desk buddy · send to the office</span>
+    </header>
+
+    <div class="paint-window" role="application" aria-label="Taco's Paint">
       <div class="title-bar">
-        <img class="title-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%23c0c0c0'/%3E%3Crect x='1' y='1' width='14' height='14' fill='%23000080'/%3E%3Cpath d='M3 12 L8 3 L13 12 Z' fill='%23fff'/%3E%3Crect x='6' y='9' width='4' height='2' fill='%23ff0'/%3E%3C/svg%3E" width="16" height="16" alt="" />
-        <div class="title-text">untitled - Paint</div>
+        <span class="title-icon" aria-hidden="true"></span>
+        <div class="title-text">untitled - Paint for Taco</div>
         <div class="title-controls" aria-hidden="true">
-          <button type="button" class="caption-btn" tabindex="-1" title="Minimize"><span class="cap-min"></span></button>
-          <button type="button" class="caption-btn" tabindex="-1" title="Maximize"><span class="cap-max"></span></button>
-          <button type="button" class="caption-btn caption-close" tabindex="-1" title="Close"><span class="cap-close"></span></button>
+          <button type="button" class="caption-btn" tabindex="-1"><span class="cap-min"></span></button>
+          <button type="button" class="caption-btn" tabindex="-1"><span class="cap-max"></span></button>
+          <button type="button" class="caption-btn" tabindex="-1"><span class="cap-close"></span></button>
         </div>
       </div>
 
@@ -31,62 +36,22 @@
       <div class="main-area">
         <div class="tool-column">
           <div class="toolbox" role="toolbar" aria-label="Tools">
-            <!-- Row 1 -->
-            <button type="button" class="tool" data-tool="select-free" title="Free-Form Select" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" stroke-dasharray="1 1" d="M3 4l3-2 4 2 3 3-2 4-4 2-3-3z"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="select-rect" title="Select" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" fill="none" stroke="#000" stroke-dasharray="1 1"/></svg>
-            </button>
-            <!-- Row 2 -->
-            <button type="button" class="tool" data-tool="eraser" title="Eraser/Color Eraser" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#f4c2a0" stroke="#000" d="M4 10l5-5 3 3-5 5H4z"/><path fill="#9cf" stroke="#000" d="M9 5l2-2 3 3-2 2z"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="fill" title="Fill With Color" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#0000aa" d="M2 9l5-5 5 5H2z"/><path fill="#c00" stroke="#000" d="M10 4l2-1 2 2-1 2z"/><path fill="#0a0" d="M3 10h8v3H3z"/></svg>
-            </button>
-            <!-- Row 3 -->
-            <button type="button" class="tool" data-tool="eyedropper" title="Pick Color" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" d="M10 2l4 4-7 7H3V9z"/><path fill="#c00" d="M10 2l4 4-1 1-4-4z"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="zoom" title="Magnifier" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="#c0e0ff" stroke="#000"/><path stroke="#000" stroke-width="2" d="M10 10l4 4"/></svg>
-            </button>
-            <!-- Row 4 -->
-            <button type="button" class="tool active" data-tool="pencil" title="Pencil" aria-pressed="true">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#fc0" stroke="#000" d="M2 14l1-3 8-8 3 3-8 8z"/><path fill="#f4c2a0" d="M11 3l2 2 1-1-2-2z"/><path fill="#000" d="M2 14l1-1 1 1z"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="brush" title="Brush" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#000" d="M4 12c0 2 1 3 3 3s3-1 3-3c0-2-2-4-3-6-1 2-3 4-3 6z"/><path fill="#f4c2a0" stroke="#000" d="M7 6l5-5 2 2-5 5z"/></svg>
-            </button>
-            <!-- Row 5 -->
-            <button type="button" class="tool" data-tool="spray" title="Airbrush" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#808080" stroke="#000" d="M8 8l5 5H7l1-5z"/><circle cx="4" cy="4" r="0.7" fill="#000"/><circle cx="6" cy="3" r="0.7" fill="#000"/><circle cx="5" cy="6" r="0.7" fill="#000"/><circle cx="7" cy="5" r="0.7" fill="#000"/><circle cx="3" cy="6" r="0.7" fill="#000"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="text" title="Text" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#000" d="M4 3h8v2H9v8H7V5H4z"/></svg>
-            </button>
-            <!-- Row 6 -->
-            <button type="button" class="tool" data-tool="line" title="Line" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path stroke="#000" stroke-width="1.5" d="M3 13L13 3"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="curve" title="Curve" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" stroke-width="1.5" d="M2 12c4-10 8 4 12-4"/></svg>
-            </button>
-            <!-- Row 7 -->
-            <button type="button" class="tool" data-tool="rect" title="Rectangle" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="4" width="10" height="8" fill="none" stroke="#000"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="polygon" title="Polygon" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" d="M4 13L2 7l5-4 6 3-2 7z"/></svg>
-            </button>
-            <!-- Row 8 -->
-            <button type="button" class="tool" data-tool="ellipse" title="Ellipse" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5" ry="4" fill="none" stroke="#000"/></svg>
-            </button>
-            <button type="button" class="tool" data-tool="roundrect" title="Rounded Rectangle" aria-pressed="false">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="4" width="10" height="8" rx="2" ry="2" fill="none" stroke="#000"/></svg>
-            </button>
+            <button type="button" class="tool" data-tool="select-free" title="Free-Form Select" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" stroke-dasharray="1 1" d="M3 4l3-2 4 2 3 3-2 4-4 2-3-3z"/></svg></button>
+            <button type="button" class="tool" data-tool="select-rect" title="Select" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" fill="none" stroke="#000" stroke-dasharray="1 1"/></svg></button>
+            <button type="button" class="tool" data-tool="eraser" title="Eraser" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#f4c2a0" stroke="#000" d="M4 10l5-5 3 3-5 5H4z"/><path fill="#9cf" stroke="#000" d="M9 5l2-2 3 3-2 2z"/></svg></button>
+            <button type="button" class="tool" data-tool="fill" title="Fill With Color" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#0000aa" d="M2 9l5-5 5 5H2z"/><path fill="#c00" stroke="#000" d="M10 4l2-1 2 2-1 2z"/><path fill="#0a0" d="M3 10h8v3H3z"/></svg></button>
+            <button type="button" class="tool" data-tool="eyedropper" title="Pick Color" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" d="M10 2l4 4-7 7H3V9z"/><path fill="#c00" d="M10 2l4 4-1 1-4-4z"/></svg></button>
+            <button type="button" class="tool" data-tool="zoom" title="Magnifier" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="#c0e0ff" stroke="#000"/><path stroke="#000" stroke-width="2" d="M10 10l4 4"/></svg></button>
+            <button type="button" class="tool active" data-tool="pencil" title="Pencil" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#fc0" stroke="#000" d="M2 14l1-3 8-8 3 3-8 8z"/><path fill="#f4c2a0" d="M11 3l2 2 1-1-2-2z"/><path fill="#000" d="M2 14l1-1 1 1z"/></svg></button>
+            <button type="button" class="tool" data-tool="brush" title="Brush" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#000" d="M4 12c0 2 1 3 3 3s3-1 3-3c0-2-2-4-3-6-1 2-3 4-3 6z"/><path fill="#f4c2a0" stroke="#000" d="M7 6l5-5 2 2-5 5z"/></svg></button>
+            <button type="button" class="tool" data-tool="spray" title="Airbrush" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#808080" stroke="#000" d="M8 8l5 5H7l1-5z"/><circle cx="4" cy="4" r="0.7" fill="#000"/><circle cx="6" cy="3" r="0.7" fill="#000"/><circle cx="5" cy="6" r="0.7" fill="#000"/><circle cx="7" cy="5" r="0.7" fill="#000"/><circle cx="3" cy="6" r="0.7" fill="#000"/></svg></button>
+            <button type="button" class="tool" data-tool="text" title="Text" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#000" d="M4 3h8v2H9v8H7V5H4z"/></svg></button>
+            <button type="button" class="tool" data-tool="line" title="Line" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path stroke="#000" stroke-width="1.5" d="M3 13L13 3"/></svg></button>
+            <button type="button" class="tool" data-tool="curve" title="Curve" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" stroke-width="1.5" d="M2 12c4-10 8 4 12-4"/></svg></button>
+            <button type="button" class="tool" data-tool="rect" title="Rectangle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="4" width="10" height="8" fill="none" stroke="#000"/></svg></button>
+            <button type="button" class="tool" data-tool="polygon" title="Polygon" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#000" d="M4 13L2 7l5-4 6 3-2 7z"/></svg></button>
+            <button type="button" class="tool" data-tool="ellipse" title="Ellipse" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5" ry="4" fill="none" stroke="#000"/></svg></button>
+            <button type="button" class="tool" data-tool="roundrect" title="Rounded Rectangle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="4" width="10" height="8" rx="2" ry="2" fill="none" stroke="#000"/></svg></button>
           </div>
           <div class="tool-options" id="toolOptions" aria-hidden="true">
             <div class="opt-line active" data-size="1"></div>
@@ -130,9 +95,32 @@
         <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
       </label>
       <button id="send" type="button">Send</button>
+      <button id="clearCanvas" type="button" class="secondary">Clear</button>
       <p id="status" role="status"></p>
     </div>
+
+    <section class="library-window" aria-labelledby="libraryTitle">
+      <div class="title-bar">
+        <span class="title-icon" aria-hidden="true"></span>
+        <div class="title-text" id="libraryTitle">Taco's gallery — everything created</div>
+        <button type="button" id="refreshLibrary" class="caption-btn refresh-btn" title="Refresh">↻</button>
+      </div>
+      <div class="library-body">
+        <p class="library-lede">Newest drawings first. Tap a picture to open it larger.</p>
+        <div id="libraryGrid" class="library-grid"></div>
+        <p id="libraryEmpty" class="library-empty hidden">No drawings yet — be the first!</p>
+        <p id="libraryStatus" class="library-status" role="status"></p>
+      </div>
+    </section>
   </div>
+
+  <dialog id="previewDialog" class="preview-dialog">
+    <form method="dialog">
+      <img id="previewImg" alt="" />
+      <p id="previewCaption"></p>
+      <button value="close">Close</button>
+    </form>
+  </dialog>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
