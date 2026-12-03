@@ -69,18 +69,39 @@ function sanitizeName(raw) {
   return raw.trim().slice(0, 40).replace(/[^\w\s.'\-]/gu, "").trim();
 }
 
-function isValidRgb565(buf) {
-  if (!buf || buf.byteLength < 12) return false;
+/**
+ * DBUDY1 layout (must match web encode + firmware):
+ *   [0..5]  "DBUDY1"
+ *   [6]     pad / NUL
+ *   [7..8]  width  uint16 LE
+ *   [9..10] height uint16 LE
+ *   [11..]  RGB565 pixels, length === w * h * 2
+ * Accepts any w,h in 1..160 (portrait 128×160 or landscape 160×128).
+ */
+function rgb565Info(buf) {
+  if (!buf || buf.byteLength < 11) {
+    return { ok: false, reason: "too short", byteLength: buf ? buf.byteLength : 0 };
+  }
   const u8 = new Uint8Array(buf);
   const magic = String.fromCharCode(...u8.slice(0, 6));
-  if (magic !== "DBUDY1") return false;
+  if (magic !== "DBUDY1") {
+    return { ok: false, reason: "bad magic", magic, byteLength: buf.byteLength };
+  }
   const view = new DataView(buf);
   const w = view.getUint16(7, true);
   const h = view.getUint16(9, true);
-  // Accept portrait (legacy 128×160) or landscape (160×128) payloads.
-  if (w === 0 || h === 0 || w > 160 || h > 160) return false;
   const expected = 11 + w * h * 2;
-  return buf.byteLength === expected;
+  if (w === 0 || h === 0 || w > 160 || h > 160) {
+    return { ok: false, reason: "dims out of range", w, h, byteLength: buf.byteLength, expected };
+  }
+  if (buf.byteLength !== expected) {
+    return { ok: false, reason: "length mismatch", w, h, byteLength: buf.byteLength, expected };
+  }
+  return { ok: true, w, h, byteLength: buf.byteLength, expected };
+}
+
+function isValidRgb565(buf) {
+  return rgb565Info(buf).ok;
 }
 
 function isPng(buf) {
@@ -311,8 +332,16 @@ export default {
         bytes = await request.arrayBuffer();
       }
 
-      if (!isValidRgb565(bytes)) {
-        return json(env, { error: "Invalid rgb565 payload" }, 400);
+      const check = rgb565Info(bytes);
+      if (!check.ok) {
+        return json(
+          env,
+          {
+            error: "Invalid rgb565 payload",
+            detail: check,
+          },
+          400
+        );
       }
       if (previewBytes && !isPng(previewBytes)) {
         // If client sent a bad preview, synthesize instead of failing the upload

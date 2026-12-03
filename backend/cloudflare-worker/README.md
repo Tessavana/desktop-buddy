@@ -4,11 +4,15 @@ Cloudflare Worker + R2 backend. See the root [README](../../README.md).
 
 ## Deploy (do this after pulling `main`)
 
+Paint uploads **160×128** landscape DBUDY1. Older Workers that only allow
+`w ≤ 128` will return `Invalid rgb565 payload` — redeploy after every pull:
+
 ```bash
 cd backend/cloudflare-worker
 git pull
 npm install   # first time
 npx wrangler deploy
+node test-rgb565.mjs   # optional local header/length checks
 ```
 
 `DEVICE_TOKEN` must already exist as a Worker secret (same value as firmware `secrets.h`). First time only:
