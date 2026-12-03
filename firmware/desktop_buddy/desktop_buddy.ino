@@ -543,14 +543,48 @@ void setup() {
 
   setupEncoder();
 
-  if (!LittleFS.begin(true)) {
-    paintStatus("FS error", "LittleFS mount failed");
-    while (true) {
-      delay(1000);
+  // Prefer a clean mount; on corruption (e.g. "Corrupted dir pair") format + remount.
+  bool fsRepaired = false;
+  if (!LittleFS.begin(false)) {
+    Serial.println("LittleFS mount failed — formatting");
+    LittleFS.end();
+    delay(20);
+    if (!LittleFS.format() || !LittleFS.begin(false)) {
+      // Last resort: begin(true) asks the FS to auto-format on mount failure
+      LittleFS.end();
+      if (!LittleFS.begin(true)) {
+        paintStatus("FS error", "LittleFS mount failed", "Reflash / erase FS");
+        while (true) {
+          delay(1000);
+        }
+      }
     }
+    fsRepaired = true;
   }
-  LittleFS.mkdir(DRAWING_DIR);
-  loadManifest();
+
+  // Sanity: ensure drawings dir is usable; repair again if not.
+  if (!LittleFS.mkdir(DRAWING_DIR) && !LittleFS.exists(DRAWING_DIR)) {
+    Serial.println("LittleFS dir create failed — reformatting");
+    LittleFS.end();
+    delay(20);
+    if (!LittleFS.format() || !LittleFS.begin(false)) {
+      paintStatus("FS error", "Format failed");
+      while (true) {
+        delay(1000);
+      }
+    }
+    LittleFS.mkdir(DRAWING_DIR);
+    fsRepaired = true;
+  }
+
+  if (fsRepaired) {
+    paintStatus("FS repaired", "Storage was reset", "Syncing drawings...");
+    delay(1200);
+    drawingCount = 0;
+    currentIndex = 0;
+  } else {
+    loadManifest();
+  }
 
   setState(UiState::Connecting, WiFi.macAddress());
   if (ensureWifi()) {
