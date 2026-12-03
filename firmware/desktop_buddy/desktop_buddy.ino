@@ -234,19 +234,93 @@ void drawCaption(int index) {
   tft.printf("%d/%d %s", index + 1, drawingCount, name.c_str());
 }
 
-void carouselWipe(int direction) {
-  // Brief old-school horizontal wipe (direction: -1 left, +1 right)
-  const int step = 16;
-  if (direction >= 0) {
-    for (int x = 0; x < TFT_WIDTH; x += step) {
-      tft.fillRect(x, 0, step, TFT_HEIGHT - CAPTION_H, ST77XX_BLACK);
-      delay(4);
+// Render one drawing letterboxed into a full-width RGB565 view buffer (viewW × viewH).
+bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
+  const String path = pathForId(drawingIds[index]);
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+
+  char magic[8] = {0};
+  if (f.readBytes(magic, 7) != 7 || strncmp(magic, DRAWING_MAGIC, 6) != 0) {
+    f.close();
+    return false;
+  }
+  uint16_t w = 0, h = 0;
+  f.read((uint8_t*)&w, 2);
+  f.read((uint8_t*)&h, 2);
+  if (w == 0 || h == 0 || w > 160 || h > 160) {
+    f.close();
+    return false;
+  }
+
+  // Black letterbox background
+  const size_t pixels = (size_t)viewW * (size_t)viewH;
+  for (size_t i = 0; i < pixels; i++) frame[i] = 0x0000;
+
+  const float sx = (float)viewW / (float)w;
+  const float sy = (float)viewH / (float)h;
+  const float scale = (sx < sy) ? sx : sy;
+  int dw = (int)(w * scale);
+  int dh = (int)(h * scale);
+  if (dw < 1) dw = 1;
+  if (dh < 1) dh = 1;
+  if (w <= viewW && h <= viewH) {
+    dw = w;
+    dh = h;
+  }
+  const int x0 = (viewW - dw) / 2;
+  const int y0 = (viewH - dh) / 2;
+
+  uint16_t row[160];
+  for (uint16_t syi = 0; syi < h; syi++) {
+    if (f.read((uint8_t*)row, w * 2) != (size_t)(w * 2)) break;
+    int dy = y0 + (int)((syi * dh) / h);
+    int dyNext = y0 + (int)(((syi + 1) * dh) / h);
+    if (dyNext <= dy) dyNext = dy + 1;
+    for (int yy = dy; yy < dyNext && yy < y0 + dh; yy++) {
+      uint16_t* dst = frame + (size_t)yy * viewW + x0;
+      if (dw == w) {
+        memcpy(dst, row, w * 2);
+      } else {
+        for (int dx = 0; dx < dw; dx++) {
+          dst[dx] = row[(dx * w) / dw];
+        }
+      }
     }
-  } else {
-    for (int x = TFT_WIDTH - step; x >= 0; x -= step) {
-      tft.fillRect(x, 0, step, TFT_HEIGHT - CAPTION_H, ST77XX_BLACK);
-      delay(4);
+  }
+  f.close();
+  return true;
+}
+
+// Toilet-paper unroll: full-width horizontal roll of the new frame.
+// dir > 0: paper feeds from the right (new enters right → left).
+// dir < 0: paper feeds from the left  (new enters left → right).
+void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir) {
+  const int strip = 8;  // columns per tick — readable unroll across 160px
+  for (int revealed = strip; revealed <= viewW; revealed += strip) {
+    const int show = (revealed > viewW) ? viewW : revealed;
+    if (dir >= 0) {
+      // Incoming from right: left side black (old scrolled off), right = new[0..show)
+      if (show < viewW) {
+        tft.fillRect(0, 0, viewW - show, viewH, ST77XX_BLACK);
+      }
+      for (int y = 0; y < viewH; y++) {
+        tft.drawRGBBitmap(viewW - show, y, frame + (size_t)y * viewW, show, 1);
+      }
+    } else {
+      // Incoming from left: left = new[0..show), right black
+      for (int y = 0; y < viewH; y++) {
+        tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, show, 1);
+      }
+      if (show < viewW) {
+        tft.fillRect(show, 0, viewW - show, viewH, ST77XX_BLACK);
+      }
     }
+    delay(6);
+  }
+  // Final full paint (exact)
+  for (int y = 0; y < viewH; y++) {
+    tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, viewW, 1);
   }
 }
 
@@ -256,79 +330,28 @@ bool showDrawingAt(int index, int slideDir = 0) {
     setState(UiState::NoDrawings);
     return false;
   }
-  const String path = pathForId(drawingIds[index]);
-  File f = LittleFS.open(path, "r");
-  if (!f) {
-    setState(UiState::DownloadFailed, "Missing file");
+
+  const int viewW = TFT_WIDTH;
+  const int viewH = TFT_HEIGHT - CAPTION_H;
+  uint16_t* frame = (uint16_t*)malloc((size_t)viewW * (size_t)viewH * sizeof(uint16_t));
+  if (!frame) {
+    setState(UiState::DownloadFailed, "Out of RAM");
     return false;
   }
-
-  char magic[8] = {0};
-  if (f.readBytes(magic, 7) != 7 || strncmp(magic, DRAWING_MAGIC, 6) != 0) {
-    f.close();
+  if (!renderDrawingToBuffer(index, frame, viewW, viewH)) {
+    free(frame);
     setState(UiState::DownloadFailed, "Bad file");
     return false;
   }
-  uint16_t w = 0, h = 0;
-  f.read((uint8_t*)&w, 2);
-  f.read((uint8_t*)&h, 2);
-  // Allow legacy portrait and new landscape payloads (max 160 on either side).
-  if (w == 0 || h == 0 || w > 160 || h > 160) {
-    f.close();
-    setState(UiState::DownloadFailed, "Bad size");
-    return false;
-  }
-
-  const int viewH = TFT_HEIGHT - CAPTION_H;
-  // Letterbox into landscape view while preserving aspect ratio.
-  const float sx = (float)TFT_WIDTH / (float)w;
-  const float sy = (float)viewH / (float)h;
-  const float scale = (sx < sy) ? sx : sy;
-  int dw = (int)(w * scale);
-  int dh = (int)(h * scale);
-  if (dw < 1) dw = 1;
-  if (dh < 1) dh = 1;
-  // Prefer 1:1 letterbox when it already fits.
-  if (w <= TFT_WIDTH && h <= viewH) {
-    dw = w;
-    dh = h;
-  }
-  const int x0 = (TFT_WIDTH - dw) / 2;
-  const int y0 = (viewH - dh) / 2;
 
   if (slideDir != 0) {
-    carouselWipe(slideDir);
+    toiletPaperRoll(frame, viewW, viewH, slideDir);
   } else {
-    tft.fillRect(0, 0, TFT_WIDTH, viewH, ST77XX_BLACK);
-  }
-
-  // Stream source rows; for non-1:1 we only support 1:1 letterbox for RAM simplicity.
-  // If scaled down needed, nearest-neighbor skip rows/cols.
-  uint16_t row[160];
-  for (uint16_t sy = 0; sy < h; sy++) {
-    const size_t need = w * 2;
-    if (f.read((uint8_t*)row, need) != need) {
-      break;
-    }
-    // Map source y -> dest y
-    int dy = y0 + (int)((sy * dh) / h);
-    int dyNext = y0 + (int)(((sy + 1) * dh) / h);
-    if (dyNext <= dy) dyNext = dy + 1;
-    for (int yy = dy; yy < dyNext && yy < y0 + dh; yy++) {
-      if (dw == w) {
-        tft.drawRGBBitmap(x0, yy, row, w, 1);
-      } else {
-        // Nearest-neighbor horizontal scale into a line buffer
-        uint16_t outRow[160];
-        for (int dx = 0; dx < dw; dx++) {
-          int sx = (dx * w) / dw;
-          outRow[dx] = row[sx];
-        }
-        tft.drawRGBBitmap(x0, yy, outRow, dw, 1);
-      }
+    for (int y = 0; y < viewH; y++) {
+      tft.drawRGBBitmap(0, y, frame + (size_t)y * viewW, viewW, 1);
     }
   }
-  f.close();
+  free(frame);
 
   drawCaption(index);
 
@@ -720,18 +743,26 @@ void loop() {
     }
   }
 
-  // Carousel while display is on
+  // Carousel: one toilet-paper roll per encoder detent/click
   int delta = 0;
   noInterrupts();
   delta = encDelta;
-  encDelta = 0;
+  if (delta > 1) {
+    encDelta = delta - 1;
+    delta = 1;
+  } else if (delta < -1) {
+    encDelta = delta + 1;
+    delta = -1;
+  } else {
+    encDelta = 0;
+  }
   interrupts();
   if (!displayOff && delta != 0 && drawingCount > 0) {
     const int step = (delta > 0) ? 1 : -1;
     int next = currentIndex + step;
     if (next < 0) next = drawingCount - 1;
     if (next >= drawingCount) next = 0;
-    showDrawingAt(next, step);
+    showDrawingAt(next, step);  // full-width horizontal unroll in turn direction
   }
 
   // Timer sync only

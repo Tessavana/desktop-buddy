@@ -56,7 +56,7 @@ Landscape TFT (**160×128**). Drawings letterbox to fit; the drawer **name** sho
 | WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
 | Black screen | Powered off — **press knob to wake** |
 
-- **Rotate** the encoder → carousel previous / next (wraps)  
+- **Rotate** the encoder → one toilet-paper horizontal roll per click (wraps both ways)  
 - **Press** the encoder → **power on/off** (blank screen; not sync)  
 - Auto-poll every **30 seconds** for new drawings; Wi-Fi reconnects automatically  
 
