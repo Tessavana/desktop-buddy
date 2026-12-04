@@ -1,9 +1,17 @@
 #pragma once
 
 // --- Display (easy to tweak for ST7735 variants) ---
+// XIAO ESP32-C6 Arduino pins (see variants/XIAO_ESP32C6/pins_arduino.h):
+//   D0=GPIO0  D1=GPIO1  D2=GPIO2  D3=GPIO21  D4=GPIO22  D5=GPIO23
+//   D6=GPIO16 D8=GPIO19 D10=GPIO18
 #define TFT_CS   D3
 #define TFT_DC   D4
 #define TFT_RST  D2
+// Backlight / blanking control (rewired off hard 3V3 onto D6).
+// HIGH = lit, LOW = blank. Knob press toggles this.
+#define TFT_BL   D6
+#define TFT_BL_ON  HIGH
+#define TFT_BL_OFF LOW
 // Hardware SPI: MOSI=D10, SCK=D8 on XIAO ESP32-C6
 
 // initR options: INITR_BLACKTAB, INITR_GREENTAB, INITR_REDTAB, INITR_18GREENTAB
@@ -18,7 +26,7 @@
 // --- Encoder ---
 #define ENC_A   D0
 #define ENC_B   D1
-#define ENC_BTN D5
+#define ENC_BTN D5  // push = display power/blank (not sync)
 
 // --- Storage / polling ---
 // RGB565 fit inside 160×128 ≈ 40KB (+ small header).
@@ -27,6 +35,8 @@
 #define MANIFEST_PATH      "/manifest.json"
 #define POLL_INTERVAL_MS   (30UL * 1000UL)  // 30s; button is power, not sync
 #define WIFI_RETRY_MS      10000UL
+// Per-SSID join wait; dual home/office keeps total blocking reasonable.
+#define WIFI_CONNECT_TIMEOUT_MS 8000UL
 #define HTTP_TIMEOUT_MS    15000
 #define HTTP_STALL_MS      3000
 #define HTTP_MAX_BODY      (48UL * 1024UL)

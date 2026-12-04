@@ -22,12 +22,15 @@ Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavan
 | TFT D/C | D4 |
 | TFT DIN / MOSI | D10 |
 | TFT CLK / SCK | D8 |
-| TFT VCC + BL | 3V3 |
+| TFT VCC | 3V3 |
+| TFT BL (blanking) | **D6** (GPIO16; HIGH=on, LOW=blank) |
 | TFT GND | GND |
 | Encoder A | D0 |
 | Encoder B | D1 |
 | Encoder common | GND |
-| Encoder switch | D5 ↔ GND |
+| Encoder switch | D5 ↔ GND (press = display on/off, not sync) |
+
+Pin names match the Seeed XIAO ESP32-C6 Arduino map (`D6` = GPIO16).
 
 ## How it feels day-to-day
 
@@ -53,15 +56,20 @@ Landscape TFT (**160×128**). Drawings letterbox to fit; the drawer **name** sho
 | No drawings yet | Empty — send from Paint; auto-sync every 30s |
 | `n/m Name` | Carousel slide *n* of *m* with drawer name |
 | Download failed | Check `DEVICE_TOKEN` matches Wrangler secret |
-| WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
+| No Wi-Fi yet | Tried home & office; auto-retry. Allowlist the shown MAC on **wifi-iot** if needed |
 | Black screen | Powered off — **press knob to wake** |
 
 - **Rotate** the encoder → quick landscape paper wipe per click (catches up if you spin fast)  
-- **Press** the encoder → **power on/off** (blank + ST7735 sleep; press again to wake)  
+- **Press** the encoder → **power on/off** (drives **D6** backlight blanking + ST7735 sleep; press again to wake; never sync)  
 - Auto-poll every **30 seconds** for new drawings; Wi-Fi reconnects automatically  
 - Panel: `INITR_BLACKTAB`, `TFT_ROTATION 3`, landscape **160×128**  
 
-SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it).
+Networks (passwords only in local `secrets.h` — never commit them):
+
+- Office: `WIFI_SSID` / `WIFI_PASSWORD` (SSID **wifi-iot**)
+- Home: `WIFI_SSID_HOME` / `WIFI_PASSWORD_HOME`
+
+Firmware tries both and remembers which one worked last so moving between desk and home stays snappy.
 
 ---
 
@@ -103,8 +111,8 @@ curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings   # must n
 1. Board: **esp32 by Espressif** → **Seeed XIAO ESP32-C6**  
 2. Libraries: Adafruit GFX, Adafruit ST7735/ST7789, ArduinoJson  
 3. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h`  
-4. Set password for `wifi-iot`; keep `DEVICE_ID` = `office-buddy-1`, `API_BASE_URL` = the taco-buddy Worker, and **`DEVICE_TOKEN` identical to the Wrangler secret**  
+4. Fill office (`WIFI_SSID` / `WIFI_PASSWORD`) and home (`WIFI_SSID_HOME` / `WIFI_PASSWORD_HOME`) passwords locally; keep `DEVICE_ID` = `office-buddy-1`, `API_BASE_URL` = the taco-buddy Worker, and **`DEVICE_TOKEN` identical to the Wrangler secret**  
 5. Flash `firmware/desktop_buddy/desktop_buddy.ino` (+ `config.h`)  
-6. On the desk: wait until Online; new drawings arrive on the **30s poll**. Knob press blanks/wakes the screen. If the image looks mirrored, set `TFT_ROTATION` to `3` in `config.h`.  
+6. On the desk or at home: wait until Online (screen shows the SSID it is trying). New drawings arrive on the **30s poll**. Knob press blanks/wakes the screen. If the image looks mirrored, set `TFT_ROTATION` to `3` in `config.h`.  
 
 Do not commit `secrets.h` or Wi-Fi passwords.
