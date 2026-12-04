@@ -8,7 +8,8 @@
  *
  * Copy secrets.h.example -> secrets.h before building.
  *
- * Landscape TFT (160×128). Knob turns = carousel. Knob press = power.
+ * Landscape TFT (160×128). Knob turns = carousel.
+ * Knob press = display on/off via TFT_BL (D6) blanking pin — not sync.
  * Cloud sync is timer-only (POLL_INTERVAL_MS).
  */
 
@@ -66,6 +67,22 @@ uint32_t lastWifiAttemptMs = 0;
 bool wifiWasConnected = false;
 bool displayOff = false;
 
+typedef struct {
+  const char* ssid;
+  const char* password;
+} WifiNetwork;
+
+// Office first in the table; last successful index is preferred on the next attempt.
+static const WifiNetwork WIFI_NETWORKS[] = {
+  { WIFI_SSID, WIFI_PASSWORD },
+#if defined(WIFI_SSID_HOME) && defined(WIFI_PASSWORD_HOME)
+  { WIFI_SSID_HOME, WIFI_PASSWORD_HOME },
+#endif
+};
+static const int WIFI_NETWORK_COUNT =
+    (int)(sizeof(WIFI_NETWORKS) / sizeof(WIFI_NETWORKS[0]));
+static int preferredWifiIndex = 0;
+
 // --- UI helpers ---
 void paintStatus(const char* title, const char* line2 = "", const char* line3 = "") {
   tft.fillScreen(ST77XX_BLACK);
@@ -92,7 +109,7 @@ void setState(UiState s, const String& detail = "") {
       paintStatus("Taco Buddy", "Booting...");
       break;
     case UiState::Connecting:
-      paintStatus("Connecting Wi-Fi", WIFI_SSID, detail.c_str());
+      paintStatus("Connecting Wi-Fi", detail.c_str(), WiFi.macAddress().c_str());
       break;
     case UiState::Online:
       paintStatus("Online", WiFi.localIP().toString().c_str(), detail.c_str());
@@ -104,13 +121,17 @@ void setState(UiState s, const String& detail = "") {
       paintStatus("Download failed", detail.c_str(), "Check DEVICE_TOKEN");
       break;
     case UiState::WifiLost:
-      paintStatus("WIFI FAIL", "Allowlist this MAC:", detail.c_str());
+      paintStatus("No Wi-Fi yet", "Tried home & office", detail.c_str());
       break;
     case UiState::PowerOff:
       break;
     case UiState::Showing:
       break;
   }
+}
+
+void setBacklight(bool on) {
+  digitalWrite(TFT_BL, on ? TFT_BL_ON : TFT_BL_OFF);
 }
 
 void enterPowerOff() {
@@ -120,13 +141,14 @@ void enterPowerOff() {
   encDelta = 0;
   interrupts();
   tft.fillScreen(ST77XX_BLACK);
-  // BL is often hard-wired to 3V3 — still blank pixels + panel sleep.
   tft.enableDisplay(false);  // ST77XX_DISPOFF
   tft.enableSleep(true);     // ST77XX_SLPIN
-  Serial.println("Display power-off (blank+sleep). Press knob to wake.");
+  setBacklight(false);       // D6 blanking / backlight off
+  Serial.println("Display power-off (D6 blank). Press knob to wake.");
 }
 
 void wakeFromPowerOff() {
+  setBacklight(true);        // D6 blanking / backlight on
   tft.enableSleep(false);    // ST77XX_SLPOUT
   delay(120);
   tft.enableDisplay(true);   // ST77XX_DISPON
@@ -441,6 +463,29 @@ void upsertDrawing(const String& id, const String& name) {
 }
 
 // --- Networking ---
+bool tryWifiNetwork(const WifiNetwork& net) {
+  if (!displayOff) {
+    setState(UiState::Connecting, net.ssid);
+  }
+
+  Serial.print("Wi-Fi try ");
+  Serial.println(net.ssid);
+
+  WiFi.disconnect(true, true);
+  delay(50);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(false);
+  WiFi.persistent(false);
+  WiFi.begin(net.ssid, net.password);
+
+  const uint32_t start = millis();
+  while (WiFi.status() != WL_CONNECTED &&
+         millis() - start < WIFI_CONNECT_TIMEOUT_MS) {
+    delay(200);
+  }
+  return WiFi.status() == WL_CONNECTED;
+}
+
 bool ensureWifi() {
   if (WiFi.status() == WL_CONNECTED) {
     wifiWasConnected = true;
@@ -451,8 +496,10 @@ bool ensureWifi() {
   if (!displayOff) {
     if (wifiWasConnected) {
       setState(UiState::WifiLost, mac);
+    } else if (WIFI_NETWORK_COUNT > 0) {
+      setState(UiState::Connecting, WIFI_NETWORKS[preferredWifiIndex].ssid);
     } else {
-      setState(UiState::Connecting, mac);
+      setState(UiState::Connecting, "…");
     }
   }
 
@@ -461,25 +508,28 @@ bool ensureWifi() {
   }
   lastWifiAttemptMs = millis();
 
-  WiFi.disconnect(true, true);
-  delay(50);
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.persistent(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  const uint32_t start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) {
-    delay(200);
-  }
-  if (WiFi.status() == WL_CONNECTED) {
-    wifiWasConnected = true;
-    Serial.print("Wi-Fi OK ");
-    Serial.println(WiFi.localIP());
-    return true;
+  if (WIFI_NETWORK_COUNT <= 0) {
+    Serial.println("Wi-Fi: no networks configured in secrets.h");
+    if (!displayOff) setState(UiState::WifiLost, mac);
+    return false;
   }
 
-  Serial.println("Wi-Fi connect failed");
+  // Prefer the last network that worked, then walk the rest (home ↔ office).
+  for (int offset = 0; offset < WIFI_NETWORK_COUNT; offset++) {
+    const int idx = (preferredWifiIndex + offset) % WIFI_NETWORK_COUNT;
+    if (tryWifiNetwork(WIFI_NETWORKS[idx])) {
+      preferredWifiIndex = idx;
+      wifiWasConnected = true;
+      WiFi.setAutoReconnect(true);
+      Serial.print("Wi-Fi OK ");
+      Serial.print(WIFI_NETWORKS[idx].ssid);
+      Serial.print(" ");
+      Serial.println(WiFi.localIP());
+      return true;
+    }
+  }
+
+  Serial.println("Wi-Fi: home and office unavailable");
   if (!displayOff) setState(UiState::WifiLost, mac);
   return false;
 }
@@ -704,9 +754,12 @@ void setup() {
   Serial.print("MAC ");
   Serial.println(WiFi.macAddress());
 
+  pinMode(TFT_BL, OUTPUT);
+  setBacklight(true);
+
   tft.initR(TFT_INIT_TAB);
   tft.setRotation(TFT_ROTATION);
-  Serial.printf("TFT init tab=%d rot=%d size=%dx%d\n",
+  Serial.printf("TFT init tab=%d rot=%d size=%dx%d bl=D6\n",
                 (int)TFT_INIT_TAB, (int)TFT_ROTATION, tft.width(), tft.height());
   setState(UiState::Boot);
 
@@ -748,7 +801,9 @@ void setup() {
     loadManifest();
   }
 
-  setState(UiState::Connecting, WiFi.macAddress());
+  setState(UiState::Connecting,
+           WIFI_NETWORK_COUNT > 0 ? WIFI_NETWORKS[preferredWifiIndex].ssid
+                                  : "…");
   if (ensureWifi()) {
     setState(UiState::Online, "Syncing...");
     syncDrawings();
