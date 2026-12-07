@@ -44,10 +44,10 @@ const MODES = {
 };
 
 const CLIP_ART = [
-  { name: "Coffee", file: "assets/stickers/coffee.png", picker: "assets/stickers/coffee@2x.png" },
-  { name: "Heart", file: "assets/stickers/heart.png", picker: "assets/stickers/heart@2x.png" },
-  { name: "Star", file: "assets/stickers/star.png", picker: "assets/stickers/star@2x.png" },
-  { name: "Ping Pong", file: "assets/stickers/ping-pong.png", picker: "assets/stickers/ping-pong@2x.png" },
+  { name: "Coffee", file: "assets/stickers/coffee.png", picker: "assets/svg/stickers/coffee.svg" },
+  { name: "Heart", file: "assets/stickers/heart.png", picker: "assets/svg/stickers/heart.svg" },
+  { name: "Star", file: "assets/stickers/star.png", picker: "assets/svg/stickers/star.svg" },
+  { name: "Ping Pong", file: "assets/stickers/ping-pong.png", picker: "assets/svg/stickers/ping-pong.svg" },
 ];
 
 const drawerName = document.getElementById("drawerName");

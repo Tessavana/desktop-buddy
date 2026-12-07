@@ -200,26 +200,28 @@ body {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  background: linear-gradient(180deg, #e8e8e8 0%, #c0c0c0 48%, #a8a8a8 100%);
-  border-top: 2px solid #fff;
-  border-left: 2px solid #fff;
-  border-right: 2px solid #000;
-  border-bottom: 2px solid #000;
+  color: #fff;
+  background: linear-gradient(180deg, #e85a5a 0%, #c62828 48%, #9b1c1c 100%);
+  border-top: 2px solid #ff9a9a;
+  border-left: 2px solid #ff9a9a;
+  border-right: 2px solid #5a0000;
+  border-bottom: 2px solid #5a0000;
   box-shadow: 1px 1px 0 #000;
-  outline: 2px dotted #000;
+  outline: 2px dotted #fff;
   outline-offset: -6px;
 }
 
 .send-btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
 }
 
 .send-btn:active {
-  background: #b0b0b0;
-  border-top: 2px solid #000;
-  border-left: 2px solid #000;
-  border-right: 2px solid #fff;
-  border-bottom: 2px solid #fff;
+  color: #fff;
+  background: #9b1c1c;
+  border-top: 2px solid #5a0000;
+  border-left: 2px solid #5a0000;
+  border-right: 2px solid #ff9a9a;
+  border-bottom: 2px solid #ff9a9a;
   box-shadow: none;
   outline-offset: -7px;
 }
@@ -322,6 +324,7 @@ body {
   border: 1px solid #000;
   background: #fff;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
   object-fit: contain;
   padding: 2px;
   display: block;
@@ -450,6 +453,7 @@ body {
   height: 48px;
   object-fit: contain;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
   background: #c0c0c0;
 }
 
@@ -798,6 +802,7 @@ body {
   height: 48px;
   object-fit: contain;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
   background: #c0c0c0;
 }
 

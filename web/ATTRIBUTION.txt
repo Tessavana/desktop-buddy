@@ -7,6 +7,6 @@ CC0 1.0 Public Domain Dedication:
 https://commons.wikimedia.org/wiki/File:Color_this_christmas_tree.svg
 Source SVG kept at web/assets/templates/christmas-tree-source.svg.
 
-Office portraits and Taco/design stickers are sliced from the Project sticker sheets
-(internal/drawn-to-taco/stickers/) via scripts/slice-stickers.py — not redrawn.
-Vector silhouettes under web/assets/svg/ are potrace traces of those slices.
+Office portraits and Taco/design stickers are from the Project sticker sheets
+(internal/drawn-to-taco/stickers/) and crisp colored SVGs in taco-stickers-svg/
+(copied to web/assets/svg/stickers/). PNG stamps are rasterized from those SVGs.
