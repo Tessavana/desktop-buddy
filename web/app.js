@@ -1193,7 +1193,8 @@ function updateDeskPreview(force = false) {
   const ctx = deskPreview.getContext("2d");
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "#ffffff";
+  // Stretch paint canvas to fill the entire desk preview — no white margins.
+  ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, deskPreview.width, deskPreview.height);
   try {
     ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, deskPreview.width, deskPreview.height);
