@@ -4,6 +4,11 @@
 Paints black path rects onto a transparent canvas (skips white background
 rects). No Cairo anti-alias — nearest-neighbor @1× and @2× outputs.
 
+Every portrait is framed the same way: crop to ink, then letterbox into a
+square where the content's longest side fills FILL_RATIO of the canvas
+(equal margin on all sides). That keeps full heads visible at a consistent
+visual scale in the picker and on the stamp.
+
   python3 scripts/rasterize-crisp-portraits.py
   python3 scripts/rasterize-crisp-portraits.py /path/to/extra-svg-dir
 """
@@ -20,6 +25,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SVG_DIR = ROOT / "web" / "assets" / "svg" / "portraits"
 PNG_DIR = ROOT / "web" / "assets" / "portraits"
+
+# Content's longest side occupies this fraction of the output square.
+# 0.55 → ~22.5% transparent margin on each side so hair/chin that sit on the
+# SVG viewBox edge still read as "full face" in picker thumbs (not edge-flush).
+FILL_RATIO = 0.55
 
 RECT_RE = re.compile(
     r"M\s*(-?\d+)\s+(-?\d+)\s*h\s*(-?\d+)\s*v\s*(-?\d+)\s*h\s*(-?\d+)\s*z?",
@@ -47,9 +57,15 @@ def parse_color(s: str) -> tuple[int, int, int, int]:
 
 
 def paint_svg(text: str) -> np.ndarray:
-    """Paint black ink paths only; skip white fills (bg / face paper)."""
+    """Paint black ink paths only; skip white fills (bg / face paper).
+
+    Uses the union of the SVG viewBox and all black-path rects as the canvas
+    so ink that sits on (or slightly past) the viewBox edge is not clipped
+    before framing.
+    """
     ox, oy, vw, vh = parse_viewbox(text)
-    canvas = np.zeros((vh, vw, 4), dtype=np.uint8)
+    # Collect black ink rects in absolute SVG coords first.
+    rects: list[tuple[int, int, int, int]] = []
     for m in re.finditer(r"<path\s+([^>]+)/?>", text):
         attrs = m.group(1)
         fm = re.search(r'fill="([^"]+)"', attrs)
@@ -69,17 +85,30 @@ def paint_svg(text: str) -> np.ndarray:
                 x, w = x + w, -w
             if h < 0:
                 y, h = y + h, -h
-            x0, y0 = x - ox, y - oy
-            x1, y1 = x0 + w, y0 + h
-            if x1 <= 0 or y1 <= 0 or x0 >= vw or y0 >= vh:
+            if w <= 0 or h <= 0:
                 continue
-            xs, ys = max(0, x0), max(0, y0)
-            xe, ye = min(vw, x1), min(vh, y1)
-            canvas[ys:ye, xs:xe] = (0, 0, 0, 255)
+            rects.append((x, y, x + w, y + h))
+    if not rects:
+        return np.zeros((max(1, vh), max(1, vw), 4), dtype=np.uint8)
+    min_x = min(ox, min(r[0] for r in rects))
+    min_y = min(oy, min(r[1] for r in rects))
+    max_x = max(ox + vw, max(r[2] for r in rects))
+    max_y = max(oy + vh, max(r[3] for r in rects))
+    # 1px safety pad so edge-touching ink isn't flush in the paint buffer.
+    min_x -= 1
+    min_y -= 1
+    max_x += 1
+    max_y += 1
+    cw, ch = max_x - min_x, max_y - min_y
+    canvas = np.zeros((ch, cw, 4), dtype=np.uint8)
+    for x0, y0, x1, y1 in rects:
+        xs, ys = x0 - min_x, y0 - min_y
+        xe, ye = x1 - min_x, y1 - min_y
+        canvas[ys:ye, xs:xe] = (0, 0, 0, 255)
     return canvas
 
 
-def content_crop(arr: np.ndarray, pad: int = 1) -> np.ndarray:
+def content_crop(arr: np.ndarray, pad: int = 0) -> np.ndarray:
     alpha = arr[..., 3] > 0
     if not alpha.any():
         return arr
@@ -89,13 +118,24 @@ def content_crop(arr: np.ndarray, pad: int = 1) -> np.ndarray:
     return arr[y0:y1, x0:x1]
 
 
-def fit_square(arr: np.ndarray, size: int, *, margin: float = 0.12) -> Image.Image:
-    """Letterbox into size×size with margin so faces aren't clipped at the edge."""
-    im = Image.fromarray(arr, "RGBA")
+def frame_ink_square(
+    arr: np.ndarray,
+    size: int,
+    *,
+    fill_ratio: float = FILL_RATIO,
+) -> Image.Image:
+    """Crop to ink and letterbox into size×size with equal margin.
+
+    The content's longest side fills ``fill_ratio`` of the square so every
+    portrait has the same relative scale and breathing room.
+    """
+    cropped = content_crop(arr, pad=0)
+    im = Image.fromarray(cropped, "RGBA")
     w, h = im.size
     if w == 0 or h == 0:
         return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    inner = max(1, int(round(size * (1.0 - 2.0 * margin))))
+    fill_ratio = max(0.4, min(0.92, float(fill_ratio)))
+    inner = max(1, int(round(size * fill_ratio)))
     scale = min(inner / w, inner / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
@@ -105,23 +145,20 @@ def fit_square(arr: np.ndarray, size: int, *, margin: float = 0.12) -> Image.Ima
     return canvas
 
 
+# Back-compat alias used by ad-hoc scripts / sheet re-pad.
+def fit_square(arr: np.ndarray, size: int, *, margin: float | None = None) -> Image.Image:
+    if margin is None:
+        return frame_ink_square(arr, size)
+    fill = max(0.4, min(0.92, 1.0 - 2.0 * float(margin)))
+    return frame_ink_square(arr, size, fill_ratio=fill)
+
+
 def rasterize_one(svg: Path, stem: str) -> None:
-    # Keep the SVG viewBox framing (designed margins). Only trim empty
-    # exterior if the viewBox is huge; always letterbox with margin so
-    # hair/chin aren't flush against the PNG edge in picker/stamps.
     painted = paint_svg(svg.read_text())
     opaque = float((painted[..., 3] > 0).mean()) if painted.size else 0.0
     if opaque < 0.005:
         raise ValueError(f"{svg.name}: no black ink painted")
-    # Light crop only when >35% of the canvas is empty border.
-    h, w = painted.shape[:2]
-    cropped = content_crop(painted, pad=max(4, min(h, w) // 20))
-    ch, cw = cropped.shape[:2]
-    if ch * cw < 0.65 * h * w:
-        arr = cropped
-    else:
-        arr = painted
-    im = fit_square(arr, 64, margin=0.10)
+    im = frame_ink_square(painted, 64, fill_ratio=FILL_RATIO)
     PNG_DIR.mkdir(parents=True, exist_ok=True)
     im.save(PNG_DIR / f"{stem}.png", optimize=True)
     im.resize((128, 128), Image.Resampling.NEAREST).save(
@@ -132,7 +169,16 @@ def rasterize_one(svg: Path, stem: str) -> None:
     if svg.resolve() != dest_svg.resolve():
         SVG_DIR.mkdir(parents=True, exist_ok=True)
         dest_svg.write_text(svg.read_text())
-    print(f"{stem}: opaque={opaque:.1%} from {svg.name}")
+    # Report final margin in pixels for verification.
+    a = np.array(im)
+    ink = a[..., 3] > 0
+    ys, xs = np.where(ink)
+    top, bot = int(ys.min()), 63 - int(ys.max())
+    left, right = int(xs.min()), 63 - int(xs.max())
+    print(
+        f"{stem}: opaque={opaque:.1%} frame margins TBLR="
+        f"{top},{bot},{left},{right} from {svg.name}"
+    )
 
 
 def main() -> int:

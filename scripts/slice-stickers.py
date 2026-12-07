@@ -311,12 +311,20 @@ def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12
     return Image.fromarray(out, "RGBA")
 
 
-def fit_square(img: Image.Image, size: int) -> Image.Image:
+def fit_square(img: Image.Image, size: int, *, fill_ratio: float = 0.55) -> Image.Image:
+    """Letterbox into size×size; content's longest side fills ``fill_ratio``."""
     img = img.convert("RGBA")
+    arr = np.asarray(img)
+    alpha = arr[..., 3] > 0
+    if alpha.any():
+        ys, xs = np.where(alpha)
+        img = img.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     w, h = img.size
     if w == 0 or h == 0:
         return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = min(size / w, size / h)
+    fill_ratio = max(0.4, min(0.92, float(fill_ratio)))
+    inner = max(1, int(round(size * fill_ratio)))
+    scale = min(inner / w, inner / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
     resized = img.resize((nw, nh), Image.Resampling.NEAREST)
@@ -492,10 +500,12 @@ def main() -> int:
     stickers: list[dict] = []
     name_to_slug: dict[str, str] = {}
 
+    # face_ratio keeps most of the cell (head + shoulders); tight values
+    # previously clipped chins. Framing margin is applied in fit_square.
     sheets = [
-        ("portraits-1.png", 7, 3, PORTRAIT_1, 0.74),
-        ("portraits-2.png", 7, 3, PORTRAIT_2, 0.74),
-        ("portraits-3.png", 3, 3, PORTRAIT_3, 0.72),
+        ("portraits-1.png", 7, 3, PORTRAIT_1, 0.88),
+        ("portraits-2.png", 7, 3, PORTRAIT_2, 0.88),
+        ("portraits-3.png", 3, 3, PORTRAIT_3, 0.86),
     ]
     for fname, cols, rows, labels, ratio in sheets:
         path = src / fname
