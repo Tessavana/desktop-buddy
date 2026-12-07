@@ -17,16 +17,19 @@
 // initR options: INITR_BLACKTAB, INITR_GREENTAB, INITR_REDTAB, INITR_18GREENTAB
 // BLACKTAB matches the working wifi_mac_test sketch (avoids greentab color cast).
 #define TFT_INIT_TAB INITR_BLACKTAB
-// Landscape: 160 wide × 128 tall. Rotation 3 (not 1) — upright for this panel mount.
-#define TFT_ROTATION 3
+// Landscape: 160 wide × 128 tall. Rotation 1 keeps drawings + chrome right-side up
+// on this panel mount (rotation 3 was upside-down).
+#define TFT_ROTATION 1
 #define TFT_WIDTH    160
 #define TFT_HEIGHT   128
 // Drawing view: no top title bar; slim bottom meta (name + date/time).
 #define MAC_TITLE_H  0
-#define MAC_BOTTOM_H 12
+#define MAC_BOTTOM_H 10
+// Leave pixels below the caption clear of the physical bezel/casing crop.
+#define MAC_BOTTOM_INSET 4
 #define MAC_BORDER   1
-// Image area height = panelH - bottom (see showDrawingAt).
-#define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H)
+// Image area height = panelH - bottom chrome - bezel inset (see showDrawingAt).
+#define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H + MAC_BOTTOM_INSET)
 
 // --- Encoder ---
 #define ENC_A   D0

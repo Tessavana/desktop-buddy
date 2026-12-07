@@ -41,6 +41,14 @@ const MODES = {
     label: "I’m an artist",
     pasteStickers: [],
   },
+  /** Category under “I’m an artist” — blank canvas + portrait stamp picker. */
+  portraits: {
+    id: "portraits",
+    title: "Taco’s Paint — Portraits",
+    label: "Portraits",
+    pasteStickers: [],
+    openPortraits: true,
+  },
 };
 
 const CLIP_ART = [
@@ -823,7 +831,7 @@ async function maybeStampNamePortrait({ force = false } = {}) {
   try {
     await pasteAssetAsSelection(match.file, {
       label: `Portrait ${match.name}`,
-      maxSide: 40,
+      maxSide: 64,
       x: 4,
       y: 4,
       trackStickers: true,
@@ -847,8 +855,8 @@ function fillPackGrid(container, items, onPick) {
     const img = document.createElement("img");
     img.src = resolveAssetUrl(item.picker || item.file);
     img.alt = item.name;
-    img.width = 48;
-    img.height = 48;
+    img.width = 72;
+    img.height = 56;
     img.loading = "lazy";
     const label = document.createElement("span");
     label.textContent = item.name;
@@ -858,10 +866,22 @@ function fillPackGrid(container, items, onPick) {
   }
 }
 
-function fillClipArtGrid() {
+async function fillClipArtGrid() {
   if (!clipGrid) return;
   clipGrid.replaceChildren();
-  for (const item of CLIP_ART) {
+
+  /** Full sticker pack in a scrollable list; fall back to curated CLIP_ART. */
+  let items = CLIP_ART;
+  try {
+    const man = await loadAssetManifest();
+    if (Array.isArray(man.stickers) && man.stickers.length) {
+      items = man.stickers;
+    }
+  } catch (err) {
+    console.warn("clip art: using built-in list", err);
+  }
+
+  for (const item of items) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "clip-card";
@@ -880,7 +900,7 @@ function fillClipArtGrid() {
         const canvas = getMainCanvas();
         const jitterX = Math.floor(Math.random() * 20) - 10;
         const jitterY = Math.floor(Math.random() * 16) - 8;
-        const maxSide = 52;
+        const maxSide = item.pack === "design" ? 56 : 52;
         const dw = maxSide;
         const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
         const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
@@ -899,15 +919,6 @@ function fillClipArtGrid() {
     });
     clipGrid.appendChild(btn);
   }
-
-  // Extra row control: open full sticker pack
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "clip-card";
-  more.title = "More stickers";
-  more.innerHTML = `<span style="font-size:18px;line-height:48px;">+</span><span>More…</span>`;
-  more.addEventListener("click", () => openStickersPicker());
-  clipGrid.appendChild(more);
 }
 
 async function openPortraitsPicker() {
@@ -917,7 +928,7 @@ async function openPortraitsPicker() {
       try {
         await pasteAssetAsSelection(item.file, {
           label: `Portrait ${item.name}`,
-          maxSide: 48,
+          maxSide: 64,
           trackStickers: true,
         });
         setAppStatus(`Stamped ${item.name}`);
@@ -1151,8 +1162,15 @@ async function applyMode(modeId, { announce = true } = {}) {
     forceBuddyView(win);
     focusPaint();
     updateDeskPreview(true);
+    if (mode.openPortraits) {
+      await openPortraitsPicker();
+    }
     if (announce) {
-      setAppStatus(`${mode.label} — edit freely; Delete removes a selection.`);
+      setAppStatus(
+        mode.openPortraits
+          ? "Portraits — pick a face to stamp, or draw freely."
+          : `${mode.label} — edit freely; Delete removes a selection.`
+      );
     }
   } catch (err) {
     console.warn(err);

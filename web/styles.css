@@ -343,6 +343,27 @@ body {
   background: #e8e8ff;
 }
 
+/* Category under “I’m an artist” */
+.mode-btn-sub {
+  margin-left: 18px;
+  width: calc(100% - 18px);
+  padding: 6px 8px;
+  background: #ececec;
+}
+
+.mode-btn-sub .mode-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.mode-btn-sub .mode-copy strong {
+  font-size: 11px;
+}
+
+.mode-btn-sub .mode-copy small {
+  font-size: 9px;
+}
+
 /* --- Paint column --- */
 .paint-panel {
   min-width: 0;
@@ -427,15 +448,35 @@ body {
   flex: 0 0 auto;
 }
 
+.clip-window {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(52vh, 420px);
+}
+
 .clip-body,
 .desk-body {
   padding: 8px;
+}
+
+.clip-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
 }
 
 .clip-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  max-height: min(38vh, 280px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 2px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .clip-card {
@@ -631,13 +672,15 @@ body {
 }
 
 .name-portrait {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 32px;
   image-rendering: pixelated;
   border: 1px solid #000;
   background: #fff;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* --- Gallery --- */
@@ -760,6 +803,23 @@ body {
   background: #fff;
 }
 
+/* Pack thumbs must keep a fixed square — do not inherit dialog img autosize,
+   which was collapsing/clipping portrait faces in the picker. */
+.pack-dialog .pack-card img,
+.win-dialog .pack-card img {
+  display: block;
+  width: 72px;
+  height: 56px;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #c0c0c0;
+  overflow: visible;
+}
+
 .win-dialog p {
   margin: 8px 0;
 }
@@ -779,12 +839,12 @@ body {
 
 .pack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 8px;
-  max-height: min(50vh, 320px);
+  max-height: min(50vh, 360px);
   overflow: auto;
   margin-bottom: 10px;
-  padding: 2px;
+  padding: 4px;
 }
 
 .pack-card {
@@ -793,7 +853,7 @@ body {
   align-items: center;
   gap: 2px;
   margin: 0;
-  padding: 4px;
+  padding: 6px 4px;
   border-top: 2px solid #fff;
   border-left: 2px solid #fff;
   border-right: 2px solid #000;
@@ -804,15 +864,21 @@ body {
   font-weight: 700;
   cursor: pointer;
   image-rendering: pixelated;
+  overflow: visible;
+  min-height: 72px;
 }
 
 .pack-card img {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
+  width: 72px;
+  height: 56px;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   background: #c0c0c0;
+  flex-shrink: 0;
 }
 
 .pack-card:hover,

@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Drawn to Taco</title>
   <meta name="theme-color" content="#c0c0c0" />
-  <link rel="stylesheet" href="styles.css?v=crisp3" />
+  <link rel="stylesheet" href="styles.css?v=portrait-wide1" />
 </head>
 <body>
   <div class="win-desktop">
@@ -66,7 +66,14 @@
               <img class="mode-icon" src="assets/stickers/sketching@2x.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>I’m an artist</strong>
-                <small>Start with a blank canvas</small>
+                <small>Blank canvas — free draw</small>
+              </span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="portraits" role="option" aria-selected="false">
+              <img class="mode-icon" src="assets/portraits/tessa@2x.png" alt="" width="40" height="40" decoding="async" />
+              <span class="mode-copy">
+                <strong>Portraits</strong>
+                <small>I’m an artist · stamp a colleague</small>
               </span>
             </button>
           </div>
@@ -103,8 +110,8 @@
               <span class="win-title-text">Taco’s clip art</span>
             </div>
             <div class="clip-body">
-              <div id="clipGrid" class="clip-grid" aria-label="Clip art stickers"></div>
-              <p class="clip-hint">Click to place as a selection — drag to move, Delete/Backspace to remove</p>
+              <div id="clipGrid" class="clip-grid" tabindex="0" aria-label="Clip art stickers (scrollable)"></div>
+              <p class="clip-hint">Scroll for more · click to place — drag to move, Delete to remove</p>
               <button type="button" id="clearStickersToolbar" class="win-btn" style="width:100%;margin-top:6px">Clear stickers</button>
             </div>
           </div>
