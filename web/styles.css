@@ -9,12 +9,12 @@
   --win-dark: #404040;
   --win-select: #000080;
   --win-select-text: #ffffff;
-  /* Physical buddy opening (mm) — wider than the 160×128 TFT. */
+  /* Physical buddy opening (mm). Screen fills this — no leftover L/R gap. */
   --bezel-aspect: 33.4 / 25.9;
-  /* Extra L/R casing around the screen so the preview matches the real bezel. */
-  --bezel-pad-x: 16px;
-  --bezel-pad-top: 8px;
-  --bezel-pad-bottom: 14px;
+  /* Thin plastic lip only; paint frame spans the full casing width. */
+  --bezel-pad-x: 5px;
+  --bezel-pad-top: 6px;
+  --bezel-pad-bottom: 12px;
   --font-ui: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Segoe UI", Geneva, sans-serif;
   /* Tall enough for 160×128 @ 3× + tools + palette without iframe scrollbars */
   --paint-stage-h: 560px;
@@ -527,59 +527,58 @@ body {
 
 .desk-scene {
   position: relative;
-  display: grid;
-  grid-template-columns: 22px 1fr 22px;
-  align-items: end;
-  gap: 4px;
+  display: block;
   background:
     linear-gradient(180deg, #b9d6e4 0 54%, #8b5a2b 54% 58%, #6e4320 58% 100%);
   border-top: 2px solid var(--win-shadow);
   border-left: 2px solid var(--win-shadow);
   border-right: 2px solid #fff;
   border-bottom: 2px solid #fff;
-  padding: 10px 4px 8px;
-  min-height: 168px;
+  padding: 10px 8px 8px;
+  min-height: 180px;
   margin-bottom: 8px;
 }
 
 .crt {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
-  justify-self: center;
+  max-width: none;
+  margin: 0 auto;
 }
 
 .crt-bezel {
   position: relative;
   width: 100%;
-  max-width: 176px;
+  max-width: none;
   aspect-ratio: var(--bezel-aspect);
   background: linear-gradient(180deg, #e8dcc8 0%, #d4c4a8 55%, #c4b090 100%);
   border: 2px solid #1a1a1a;
   border-radius: 4px 4px 2px 2px;
-  /* Wider L/R padding = more casing around the 160×128 screen. */
+  /* Thin lip only — paint frame fills casing L/R (no side letterbox gap). */
   padding: var(--bezel-pad-top) var(--bezel-pad-x) var(--bezel-pad-bottom);
   box-sizing: border-box;
   box-shadow:
     inset 1px 1px 0 #f5eedc,
     inset -1px -1px 0 #8a7a60;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: stretch;
 }
 
 #deskPreview {
   width: 100%;
-  height: auto;
-  max-height: 100%;
-  aspect-ratio: 160 / 128;
-  object-fit: contain;
+  height: 100%;
+  /* Fill the casing opening edge-to-edge (slight width stretch vs 160×128). */
+  aspect-ratio: auto;
+  object-fit: fill;
   image-rendering: pixelated;
   background: #fff;
   border: 2px solid #111;
   display: block;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .crt-power-led {
@@ -618,10 +617,11 @@ body {
   background: #f7f7f7;
   border: 1px solid #000;
   border-radius: 1px 1px 2px 2px;
-  position: relative;
-  margin-bottom: 10px;
-  justify-self: start;
-  align-self: end;
+  position: absolute;
+  left: 6px;
+  bottom: 10px;
+  z-index: 2;
+  margin: 0;
 }
 
 .desk-mug::before {
@@ -656,9 +656,11 @@ body {
   border: 1px solid #c9a800;
   box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
   transform: rotate(3deg);
-  margin-bottom: 10px;
-  justify-self: end;
-  align-self: end;
+  position: absolute;
+  right: 6px;
+  bottom: 10px;
+  z-index: 2;
+  margin: 0;
 }
 
 .from-field {
@@ -790,18 +792,31 @@ body {
 }
 
 .bezel-preview {
-  width: min(100%, 440px);
+  width: min(100%, 480px);
   aspect-ratio: var(--bezel-aspect);
   margin: 0 auto;
   border: 2px solid #000;
   background: #1a1a1a;
-  /* Match desk CRT: extra horizontal casing around the drawing. */
-  padding: 3% 7%;
+  /* Thin lip — drawing fills casing opening (no L/R gap). */
+  padding: 2.2% 2.2%;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: stretch;
   overflow: hidden;
+}
+
+.bezel-preview img,
+.win-dialog .bezel-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  object-position: center;
+  image-rendering: pixelated;
+  background: #fff;
 }
 
 .win-dialog img {
@@ -1028,12 +1043,11 @@ body {
   }
 
   .desk-scene {
-    grid-template-columns: 14px 1fr 14px;
     min-height: 150px;
+    padding: 8px 6px 8px;
   }
 
   .crt-bezel {
-    max-width: 160px;
-    --bezel-pad-x: 14px;
+    --bezel-pad-x: 4px;
   }
 }
