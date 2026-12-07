@@ -12,7 +12,8 @@
 // const { get_tool_by_id, make_monochrome_palette, make_history_node, default_palette, make_canvas, TOOL_PENCIL } = window;
 
 // Drawn to Taco: zoom the 160×128 canvas ~3× on screen (resolution stays TFT-native).
-const default_magnification = 3;
+/* Buddy embed: start at 1× so narrow phones aren't clipped; parent app.js raises to 2–3× when the shell has room. */
+const default_magnification = 1;
 
 /** @type {Tool} */
 const default_tool = window.get_tool_by_id(window.TOOL_PENCIL);
