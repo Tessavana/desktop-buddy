@@ -31,6 +31,7 @@ body {
   background: #c0c0c0; /* Win95 face grey — not teal */
   background: var(--win-desk);
   image-rendering: pixelated;
+  overflow-x: hidden;
 }
 
 body {
@@ -195,37 +196,43 @@ body {
   font-weight: 700;
 }
 
+/* Same Win95 bevel as .win-btn, solid red face (no gradient). */
 .send-btn {
   width: 100%;
   min-height: 44px;
   margin-top: 10px;
-  font-size: 15px;
+  padding: 4px 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #fff;
-  background: linear-gradient(180deg, #e85a5a 0%, #c62828 48%, #9b1c1c 100%);
-  border-top: 2px solid #ff9a9a;
-  border-left: 2px solid #ff9a9a;
-  border-right: 2px solid #5a0000;
-  border-bottom: 2px solid #5a0000;
-  box-shadow: 1px 1px 0 #000;
-  outline: 2px dotted #fff;
-  outline-offset: -6px;
+  letter-spacing: 0;
+  color: #ffffff;
+  background: #c00000;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #e06060, inset -1px -1px 0 #800000;
+  outline: 1px dotted #000000;
+  outline-offset: -5px;
+  text-shadow: none;
+  filter: none;
 }
 
 .send-btn:hover {
-  filter: brightness(1.08);
+  background: #d01010;
+  filter: none;
 }
 
 .send-btn:active {
-  color: #fff;
-  background: #9b1c1c;
-  border-top: 2px solid #5a0000;
-  border-left: 2px solid #5a0000;
-  border-right: 2px solid #ff9a9a;
-  border-bottom: 2px solid #ff9a9a;
-  box-shadow: none;
-  outline-offset: -7px;
+  color: #ffffff;
+  background: #900000;
+  border-top: 2px solid #000000;
+  border-left: 2px solid #000000;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  box-shadow: inset -1px -1px 0 #e06060, inset 1px 1px 0 #800000;
+  outline-offset: -6px;
+  padding: 5px 11px 3px 13px;
 }
 
 /* --- Main app layout --- */
@@ -830,23 +837,45 @@ body {
 @media (max-width: 900px) {
   .app-body {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .paint-shell {
-    height: min(var(--paint-stage-h), 62dvh);
-    max-height: 62dvh;
+  .mode-panel {
+    order: 0;
+  }
+
+  .paint-panel {
+    order: 1;
   }
 
   .side-panel {
+    order: 2;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+
+  .paint-shell {
+    height: min(var(--paint-stage-h), 58dvh);
+    max-height: 58dvh;
+  }
+
+  .mode-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .mode-btn {
+    min-height: 48px;
   }
 }
 
 @media (max-width: 640px) {
   .win-desktop {
-    padding: 6px 4px 12px;
+    padding: 6px max(4px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    gap: 8px;
   }
 
   .app-window,
@@ -859,12 +888,40 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .mode-list {
+    grid-template-columns: 1fr;
+  }
+
   .menu-item:nth-child(n + 4) {
     display: none;
   }
 
-  .win-btn {
-    min-height: 36px;
+  .win-btn,
+  .send-btn,
+  .clip-card,
+  .mode-btn {
+    min-height: 44px;
+  }
+
+  .paint-toolbar {
+    gap: 8px;
+  }
+
+  .paint-toolbar .win-btn {
+    flex: 1 1 auto;
+  }
+
+  .paint-shell {
+    height: min(420px, 52dvh);
+    max-height: 52dvh;
+  }
+
+  .paint-caption {
+    font-size: 9px;
+  }
+
+  .clip-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .from-field {
@@ -873,5 +930,27 @@ body {
 
   .from-field input {
     flex: 1 1 100%;
+    min-height: 40px;
+    font-size: 16px; /* avoid iOS zoom-on-focus */
+  }
+
+  .library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .win-dialog {
+    width: calc(100vw - 16px);
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .clip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .desk-scene {
+    grid-template-columns: 18px 1fr 18px;
+    min-height: 140px;
   }
 }

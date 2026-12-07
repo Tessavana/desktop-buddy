@@ -14,7 +14,7 @@ const MODES = {
     label: "Psst, Taco…",
     /** Paste as movable/deletable selection after blank open. */
     pasteStickers: [
-      { file: "assets/stickers/coffee.png", maxSide: 40, x: 18, y: 36 },
+      { file: "assets/stickers/coffee.png", maxSide: 56, x: 18, y: 36 },
       { file: "assets/templates/note-card.png", maxSide: 96, x: 52, y: 78 },
     ],
   },
@@ -23,8 +23,8 @@ const MODES = {
     title: "Taco’s Paint — Appreciation",
     label: "A little appreciation",
     pasteStickers: [
-      { file: "assets/stickers/star.png", maxSide: 44, x: 18, y: 20 },
-      { file: "assets/stickers/thanks-taco.png", maxSide: 48, x: 96, y: 18 },
+      { file: "assets/stickers/star.png", maxSide: 56, x: 18, y: 20 },
+      { file: "assets/stickers/thanks-taco.png", maxSide: 56, x: 96, y: 18 },
       { file: "assets/templates/note-card.png", maxSide: 96, x: 32, y: 78 },
     ],
   },
@@ -44,10 +44,10 @@ const MODES = {
 };
 
 const CLIP_ART = [
-  { name: "Coffee", file: "assets/stickers/coffee.png", picker: "assets/svg/stickers/coffee.svg" },
-  { name: "Heart", file: "assets/stickers/heart.png", picker: "assets/svg/stickers/heart.svg" },
-  { name: "Star", file: "assets/stickers/star.png", picker: "assets/svg/stickers/star.svg" },
-  { name: "Ping Pong", file: "assets/stickers/ping-pong.png", picker: "assets/svg/stickers/ping-pong.svg" },
+  { name: "Coffee", file: "assets/stickers/coffee.png", picker: "assets/stickers/coffee@2x.png" },
+  { name: "Heart", file: "assets/stickers/heart.png", picker: "assets/stickers/heart@2x.png" },
+  { name: "Star", file: "assets/stickers/star.png", picker: "assets/stickers/star@2x.png" },
+  { name: "Ping Pong", file: "assets/stickers/ping-pong.png", picker: "assets/stickers/ping-pong@2x.png" },
 ];
 
 const drawerName = document.getElementById("drawerName");
@@ -604,6 +604,66 @@ function loadImage(src) {
   });
 }
 
+/**
+ * Fit sticker bitmaps without fractional scaling (keeps pixel art crisp).
+ * Slightly over maxSide is preferred over a soft downscale.
+ */
+function nnFitDims(sw, sh, maxSide) {
+  const srcW = Math.max(1, sw | 0);
+  const srcH = Math.max(1, sh | 0);
+  const longest = Math.max(srcW, srcH);
+  const softCap = Math.max(maxSide || 48, 56);
+  if (longest <= softCap) {
+    return { dw: srcW, dh: srcH };
+  }
+  const n = Math.max(1, Math.ceil(longest / softCap));
+  return {
+    dw: Math.max(1, Math.floor(srcW / n)),
+    dh: Math.max(1, Math.floor(srcH / n)),
+  };
+}
+
+/** Nearest-neighbor blit into a fresh canvas (never enables smoothing). */
+function rasterizeImageNearest(img, dw, dh) {
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  const tile = document.createElement("canvas");
+  tile.width = dw;
+  tile.height = dh;
+  const tctx = tile.getContext("2d", { alpha: true });
+  tctx.imageSmoothingEnabled = false;
+  if (typeof tctx.imageSmoothingQuality === "string") {
+    tctx.imageSmoothingQuality = "low";
+  }
+  if (dw === sw && dh === sh) {
+    tctx.drawImage(img, 0, 0);
+  } else {
+    // Explicit integer sampling — avoids browser quirks with non-1 scales.
+    const src = document.createElement("canvas");
+    src.width = sw;
+    src.height = sh;
+    const sctx = src.getContext("2d", { willReadFrequently: true });
+    sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(img, 0, 0);
+    const srcData = sctx.getImageData(0, 0, sw, sh).data;
+    const out = tctx.createImageData(dw, dh);
+    for (let y = 0; y < dh; y++) {
+      const sy = Math.min(sh - 1, Math.floor(((y + 0.5) * sh) / dh));
+      for (let x = 0; x < dw; x++) {
+        const sx = Math.min(sw - 1, Math.floor(((x + 0.5) * sw) / dw));
+        const si = (sy * sw + sx) * 4;
+        const di = (y * dw + x) * 4;
+        out.data[di] = srcData[si];
+        out.data[di + 1] = srcData[si + 1];
+        out.data[di + 2] = srcData[si + 2];
+        out.data[di + 3] = srcData[si + 3];
+      }
+    }
+    tctx.putImageData(out, 0, 0);
+  }
+  return tile;
+}
+
 function capturePreStickerSnapshot() {
   if (preStickerSnapshot) return;
   const canvas = getMainCanvas();
@@ -626,17 +686,10 @@ async function pasteAssetAsSelection(fileRel, opts = {}) {
   }
 
   const img = await loadImage(resolveAssetUrl(fileRel));
-  const maxSide = opts.maxSide || 48;
-  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height, 1));
-  const dw = Math.max(8, Math.round((img.naturalWidth || img.width) * scale));
-  const dh = Math.max(8, Math.round((img.naturalHeight || img.height) * scale));
-
-  const tile = document.createElement("canvas");
-  tile.width = dw;
-  tile.height = dh;
-  const tctx = tile.getContext("2d");
-  tctx.imageSmoothingEnabled = false;
-  tctx.drawImage(img, 0, 0, dw, dh);
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  const { dw, dh } = nnFitDims(sw, sh, opts.maxSide || 48);
+  const tile = rasterizeImageNearest(img, dw, dh);
 
   if (opts.trackStickers !== false) {
     capturePreStickerSnapshot();
@@ -676,10 +729,10 @@ function stampOntoCanvas(img, opts = {}) {
     return false;
   }
 
-  const maxSide = opts.maxSide || 48;
-  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height, 1));
-  const dw = Math.max(8, Math.round((img.naturalWidth || img.width) * scale));
-  const dh = Math.max(8, Math.round((img.naturalHeight || img.height) * scale));
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  const { dw, dh } = nnFitDims(sw, sh, opts.maxSide || 48);
+  const tile = rasterizeImageNearest(img, dw, dh);
   let x = opts.x;
   let y = opts.y;
   if (typeof x !== "number") x = Math.floor((canvas.width - dw) / 2);
@@ -694,7 +747,7 @@ function stampOntoCanvas(img, opts = {}) {
   const apply = () => {
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, x, y, dw, dh);
+    ctx.drawImage(tile, x, y);
   };
 
   try {
@@ -827,7 +880,7 @@ function fillClipArtGrid() {
         const canvas = getMainCanvas();
         const jitterX = Math.floor(Math.random() * 20) - 10;
         const jitterY = Math.floor(Math.random() * 16) - 8;
-        const maxSide = 40;
+        const maxSide = 52;
         const dw = maxSide;
         const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
         const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
@@ -889,7 +942,7 @@ async function openStickersPicker() {
         const jitterX = Math.floor(Math.random() * 24) - 12;
         const jitterY = Math.floor(Math.random() * 20) - 10;
         const canvas = getMainCanvas();
-        const maxSide = item.pack === "design" ? 44 : 40;
+        const maxSide = item.pack === "design" ? 56 : 52;
         const dw = maxSide;
         const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
         const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
@@ -947,15 +1000,37 @@ function clearStickersLayer() {
   updateDeskPreview(true);
 }
 
-function forceBuddyView(win) {
+/** Magnification that keeps the full 160×128 canvas visible in `.paint-shell`. */
+function computeDisplayMag() {
+  const shell = document.querySelector(".paint-shell");
+  if (!shell) return DISPLAY_MAG;
+  // JS Paint chrome inside the iframe (tool column + palette/status).
+  const chromeX = 58;
+  const chromeY = 78;
+  const availW = Math.max(TARGET_W, shell.clientWidth - chromeX);
+  const availH = Math.max(TARGET_H, shell.clientHeight - chromeY);
+  const magW = Math.floor(availW / TARGET_W);
+  const magH = Math.floor(availH / TARGET_H);
+  return Math.max(1, Math.min(DISPLAY_MAG, magW, magH));
+}
+
+function updatePaintCaption(mag = computeDisplayMag()) {
+  const caption = document.querySelector(".paint-caption");
+  if (!caption) return;
+  caption.innerHTML = `Buddy pixels <strong>${TARGET_W}×${TARGET_H}</strong> · shown ~${mag}× · starter art is editable / removable`;
+}
+
+function forceBuddyView(win = paintWindow()) {
+  if (!win) return;
+  const mag = computeDisplayMag();
   try {
     if (typeof win.set_magnification === "function") {
-      win.set_magnification(DISPLAY_MAG);
+      win.set_magnification(mag);
     }
   } catch (err) {
     console.warn("Could not set paint magnification", err);
   }
-  // Keep 160×128 @ DISPLAY_MAG fully in view — no canvas-area scrollbars.
+  // Keep 160×128 fully in view — no canvas-area scrollbars.
   try {
     const doc = paintDocument();
     const area = doc?.querySelector?.(".canvas-area");
@@ -967,7 +1042,17 @@ function forceBuddyView(win) {
   } catch (_) {
     /* ignore */
   }
+  updatePaintCaption(mag);
 }
+
+let paintResizeTimer = 0;
+window.addEventListener("resize", () => {
+  window.clearTimeout(paintResizeTimer);
+  paintResizeTimer = window.setTimeout(() => {
+    if (!paintReady) return;
+    forceBuddyView();
+  }, 120);
+});
 
 function updateModeSelectionUi(modeId) {
   for (const btn of modeButtons) {
@@ -1039,10 +1124,11 @@ async function applyMode(modeId, { announce = true } = {}) {
       await openBlankBuddy(win, preferredCanvasSize());
     }
     await waitForBuddyCanvas();
+    // open_from_* resets mag to jspaint default asynchronously — fit after it settles.
+    await new Promise((r) => setTimeout(r, 60));
     forceBuddyView(win);
-
-    // Wait a tick so canvas size settles before pasting selections.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    forceBuddyView(win);
 
     const pastes = mode.pasteStickers || [];
     for (const item of pastes) {
@@ -1062,6 +1148,7 @@ async function applyMode(modeId, { announce = true } = {}) {
       await new Promise((r) => setTimeout(r, 40));
     }
 
+    forceBuddyView(win);
     focusPaint();
     updateDeskPreview(true);
     if (announce) {

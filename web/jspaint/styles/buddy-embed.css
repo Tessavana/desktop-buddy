@@ -20,3 +20,18 @@ body {
 	min-height: 0;
 	font-size: 11px;
 }
+
+/*
+ * Always nearest-neighbor for the document + selection preview.
+ * Classic theme only enables pixelated at exact 1×/2×/≥3× DPR; many phones
+ * and Windows laptops use 1.25 / 1.5 / 2.75 and looked soft/fuzzy.
+ */
+.main-canvas,
+.selection canvas,
+.helper-layer canvas,
+.thumbnail-window canvas,
+canvas {
+	image-rendering: -moz-crisp-edges !important;
+	image-rendering: crisp-edges !important;
+	image-rendering: pixelated !important;
+}
