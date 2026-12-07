@@ -7,6 +7,49 @@ const CANVAS_SCALE = 1;
 /** On-screen zoom inside JS Paint (CSS pixels per canvas pixel). */
 const DISPLAY_MAG = 3;
 
+const MODES = {
+  psst: {
+    id: "psst",
+    title: "Taco’s Paint — Psst…",
+    label: "Psst, Taco…",
+    /** Paste as movable/deletable selection after blank open. */
+    pasteStickers: [
+      { file: "assets/stickers/coffee.png", maxSide: 40, x: 18, y: 36 },
+      { file: "assets/templates/note-card.png", maxSide: 96, x: 52, y: 78 },
+    ],
+  },
+  thanks: {
+    id: "thanks",
+    title: "Taco’s Paint — Appreciation",
+    label: "A little appreciation",
+    pasteStickers: [
+      { file: "assets/stickers/star.png", maxSide: 44, x: 18, y: 20 },
+      { file: "assets/stickers/thanks-taco.png", maxSide: 48, x: 96, y: 18 },
+      { file: "assets/templates/note-card.png", maxSide: 96, x: 32, y: 78 },
+    ],
+  },
+  tree: {
+    id: "tree",
+    title: "Taco’s Paint — Christmas Card",
+    label: "Decorate Taco’s tree",
+    /** Full-canvas B&W line art (colourable); presents already in template. */
+    openTemplate: "assets/templates/christmas-card.png",
+  },
+  artist: {
+    id: "artist",
+    title: "Taco’s Paint — Free draw",
+    label: "I’m an artist",
+    pasteStickers: [],
+  },
+};
+
+const CLIP_ART = [
+  { name: "Coffee", file: "assets/stickers/coffee.png", picker: "assets/stickers/coffee@2x.png" },
+  { name: "Heart", file: "assets/stickers/heart.png", picker: "assets/stickers/heart@2x.png" },
+  { name: "Star", file: "assets/stickers/star.png", picker: "assets/stickers/star@2x.png" },
+  { name: "Ping Pong", file: "assets/stickers/ping-pong.png", picker: "assets/stickers/ping-pong@2x.png" },
+];
+
 const drawerName = document.getElementById("drawerName");
 const sendBtn = document.getElementById("send");
 const clearBtn = document.getElementById("clearCanvas");
@@ -21,10 +64,9 @@ const previewImg = document.getElementById("previewImg");
 const previewCaption = document.getElementById("previewCaption");
 const paintFrame = document.getElementById("jspaint");
 const paintShell = document.querySelector(".paint-shell");
-const closeHint = document.getElementById("closeHint");
+const paintTitle = document.getElementById("paintTitle");
 const namePortrait = document.getElementById("namePortrait");
 const portraitsBtn = document.getElementById("portraitsBtn");
-const stickersBtn = document.getElementById("stickersBtn");
 const portraitsDialog = document.getElementById("portraitsDialog");
 const stickersDialog = document.getElementById("stickersDialog");
 const portraitsGrid = document.getElementById("portraitsGrid");
@@ -34,6 +76,9 @@ const stickersClose = document.getElementById("stickersClose");
 const portraitsDone = document.getElementById("portraitsDone");
 const stickersDone = document.getElementById("stickersDone");
 const clearStickersBtn = document.getElementById("clearStickersBtn");
+const clipGrid = document.getElementById("clipGrid");
+const deskPreview = document.getElementById("deskPreview");
+const modeButtons = Array.from(document.querySelectorAll(".mode-btn[data-mode]"));
 
 /** @type {{ portraits: any[], stickers: any[], nameToSlug: Record<string,string> } | null} */
 let assetManifest = null;
@@ -41,6 +86,10 @@ let assetManifest = null;
 let preStickerSnapshot = null;
 let lastMatchedPortraitSlug = "";
 let namePortraitStampSlug = "";
+/** @type {keyof typeof MODES} */
+let currentMode = "artist";
+let paintReady = false;
+let deskPreviewTimer = 0;
 
 function apiBase() {
   const raw =
@@ -157,7 +206,6 @@ function downsampleInkPreserving(sourceCanvas, destW, destH) {
       const x0 = Math.floor(x * blockW);
       const x1 = Math.max(x0 + 1, Math.floor((x + 1) * blockW));
 
-      // Nearest center sample
       const cx = Math.min(srcW - 1, Math.floor(x0 + (x1 - x0) / 2));
       const cy = Math.min(srcH - 1, Math.floor(y0 + (y1 - y0) / 2));
       const ci = (cy * srcW + cx) * 4;
@@ -165,7 +213,6 @@ function downsampleInkPreserving(sourceCanvas, destW, destH) {
       let g = src[ci + 1];
       let b = src[ci + 2];
 
-      // Keep any non-white ink in the source block (thin strokes survive TFT).
       let darkest = 255 * 3;
       let inkR = r;
       let inkG = g;
@@ -207,7 +254,6 @@ function buildPayloadCanvases(sourceCanvas) {
   const h = TARGET_H;
   let stage = sourceCanvas;
 
-  // Exact aspect (integer multiple) → crisp scale; otherwise letterbox into 160×128.
   const aspectOk =
     sourceCanvas.width * TARGET_H === sourceCanvas.height * TARGET_W ||
     Math.abs(sourceCanvas.width / sourceCanvas.height - TARGET_W / TARGET_H) < 0.001;
@@ -217,7 +263,6 @@ function buildPayloadCanvases(sourceCanvas) {
   } else if (aspectOk && sourceCanvas.width >= w && sourceCanvas.height >= h) {
     stage = downsampleInkPreserving(sourceCanvas, w, h);
   } else {
-    // Letterbox into exact buddy size with nearest-neighbor (no fractional bleed).
     const scale = Math.min(w / sourceCanvas.width, h / sourceCanvas.height);
     const dw = Math.max(1, Math.round(sourceCanvas.width * scale));
     const dh = Math.max(1, Math.round(sourceCanvas.height * scale));
@@ -374,6 +419,13 @@ async function sendDrawing() {
     return;
   }
 
+  // Commit any floating selection before encode.
+  try {
+    paintWindow()?.deselect?.();
+  } catch (_) {
+    /* ignore */
+  }
+
   let built;
   try {
     built = buildPayloadCanvases(canvas);
@@ -381,7 +433,7 @@ async function sendDrawing() {
     setAppStatus(err.message || "Encode failed", "error");
     return;
   }
-  const { payload, previewCanvas, w, h } = built;
+  const { payload, previewCanvas } = built;
 
   let previewBlob;
   try {
@@ -424,6 +476,7 @@ async function sendDrawing() {
     }
     const previewNote = data.previewUrl ? "" : " (Worker will synthesize preview)";
     setAppStatus(`Sent! Thanks, ${name}${previewNote}`, "ok");
+    updateDeskPreview(true);
     try {
       await loadLibrary();
     } catch (_) {
@@ -472,6 +525,14 @@ async function openBlankBuddy(win, size) {
   win.open_from_file(file);
 }
 
+async function openImageAsBuddy(win, relPath, fileName) {
+  const res = await fetch(resolveAssetUrl(relPath), { cache: "no-cache" });
+  if (!res.ok) throw new Error(`Could not load template (${res.status})`);
+  const blob = await res.blob();
+  const file = new File([blob], fileName || "template.png", { type: blob.type || "image/png" });
+  win.open_from_file(file);
+}
+
 function paintUndo() {
   const win = paintWindow();
   if (!win) {
@@ -482,6 +543,7 @@ function paintUndo() {
     if (typeof win.undo === "function") {
       win.undo();
       focusPaint();
+      updateDeskPreview();
       return;
     }
   } catch (err) {
@@ -490,36 +552,8 @@ function paintUndo() {
   setAppStatus("Undo unavailable — tap the canvas, then try again.", "error");
 }
 
-async function resetDrawing() {
-  const win = paintWindow();
-  if (!win) {
-    setAppStatus("Paint is still loading…", "error");
-    return;
-  }
-  preStickerSnapshot = null;
-  namePortraitStampSlug = "";
-  try {
-    await openBlankBuddy(win);
-    setAppStatus("Drawing reset.");
-    focusPaint();
-  } catch (err) {
-    console.warn(err);
-    const canvas = getMainCanvas();
-    if (!canvas) {
-      setAppStatus("Could not reset drawing.", "error");
-      return;
-    }
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    setAppStatus("Canvas cleared.");
-    focusPaint();
-  }
-}
-
 function pageDirectoryUrl() {
   const u = new URL(window.location.href);
-  // Honor <base> when present (GitHub project Pages).
   const baseEl = document.querySelector("base[href]");
   if (baseEl?.href) return new URL(baseEl.href);
   if (/\.html?$/i.test(u.pathname)) {
@@ -569,6 +603,62 @@ function capturePreStickerSnapshot() {
   preStickerSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
+/** Paste image as a floating selection so it stays editable / removable. */
+async function pasteAssetAsSelection(fileRel, opts = {}) {
+  const win = paintWindow();
+  const canvas = getMainCanvas();
+  if (!win || !canvas) {
+    setAppStatus("Paint is still loading…", "error");
+    return false;
+  }
+  if (typeof win.paste !== "function") {
+    // Fallback: stamp baked-in if paste API missing.
+    return stampAssetFile(fileRel, opts);
+  }
+
+  const img = await loadImage(resolveAssetUrl(fileRel));
+  const maxSide = opts.maxSide || 48;
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height, 1));
+  const dw = Math.max(8, Math.round((img.naturalWidth || img.width) * scale));
+  const dh = Math.max(8, Math.round((img.naturalHeight || img.height) * scale));
+
+  const tile = document.createElement("canvas");
+  tile.width = dw;
+  tile.height = dh;
+  const tctx = tile.getContext("2d");
+  tctx.imageSmoothingEnabled = false;
+  tctx.drawImage(img, 0, 0, dw, dh);
+
+  if (opts.trackStickers !== false) {
+    capturePreStickerSnapshot();
+  }
+
+  try {
+    win.taco_set_transparent_mode?.(true);
+    win.paste(tile);
+  } catch (err) {
+    console.warn(err);
+    return stampOntoCanvas(img, opts);
+  }
+
+  // Nudge selection if coordinates requested (paste lands at scroll origin).
+  try {
+    if (typeof opts.x === "number" && typeof opts.y === "number") {
+      const x = Math.max(0, Math.min(canvas.width - dw, opts.x));
+      const y = Math.max(0, Math.min(canvas.height - dh, opts.y));
+      if (typeof win.taco_nudge_selection === "function") {
+        win.taco_nudge_selection(x, y);
+      }
+    }
+  } catch (err) {
+    console.warn("Could not position paste selection", err);
+  }
+
+  focusPaint();
+  updateDeskPreview();
+  return true;
+}
+
 function stampOntoCanvas(img, opts = {}) {
   const canvas = getMainCanvas();
   const win = paintWindow();
@@ -609,6 +699,7 @@ function stampOntoCanvas(img, opts = {}) {
     apply();
   }
   focusPaint();
+  updateDeskPreview();
   return true;
 }
 
@@ -629,7 +720,6 @@ function matchPortraitForName(rawName) {
   const map = assetManifest.nameToSlug || {};
   let slug = map[key];
   if (!slug) {
-    // Also try collapsing spaces/hyphens: "jan geert" / "jan-geert"
     const compact = key.replace(/[\s-]+/g, "");
     for (const [k, v] of Object.entries(map)) {
       if (k.replace(/[\s-]+/g, "") === compact) {
@@ -669,7 +759,7 @@ async function maybeStampNamePortrait({ force = false } = {}) {
   }
   if (!force && namePortraitStampSlug === match.slug) return;
   try {
-    await stampAssetFile(match.file, {
+    await pasteAssetAsSelection(match.file, {
       label: `Portrait ${match.name}`,
       maxSide: 40,
       x: 4,
@@ -706,12 +796,64 @@ function fillPackGrid(container, items, onPick) {
   }
 }
 
+function fillClipArtGrid() {
+  if (!clipGrid) return;
+  clipGrid.replaceChildren();
+  for (const item of CLIP_ART) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "clip-card";
+    btn.title = `Place ${item.name}`;
+    const img = document.createElement("img");
+    img.src = resolveAssetUrl(item.picker || item.file);
+    img.alt = item.name;
+    img.width = 48;
+    img.height = 48;
+    img.loading = "lazy";
+    const label = document.createElement("span");
+    label.textContent = item.name;
+    btn.append(img, label);
+    btn.addEventListener("click", async () => {
+      try {
+        const canvas = getMainCanvas();
+        const jitterX = Math.floor(Math.random() * 20) - 10;
+        const jitterY = Math.floor(Math.random() * 16) - 8;
+        const maxSide = 40;
+        const dw = maxSide;
+        const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
+        const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
+        await pasteAssetAsSelection(item.file, {
+          label: `Clip ${item.name}`,
+          maxSide,
+          x,
+          y,
+          trackStickers: true,
+        });
+        setAppStatus(`${item.name} placed — move or Delete to remove`);
+      } catch (err) {
+        console.warn(err);
+        setAppStatus(err.message || "Could not place clip art", "error");
+      }
+    });
+    clipGrid.appendChild(btn);
+  }
+
+  // Extra row control: open full sticker pack
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "clip-card";
+  more.title = "More stickers";
+  more.innerHTML = `<span style="font-size:18px;line-height:48px;">+</span><span>More…</span>`;
+  more.addEventListener("click", () => openStickersPicker());
+  clipGrid.appendChild(more);
+}
+
 async function openPortraitsPicker() {
   try {
     const man = await loadAssetManifest();
     fillPackGrid(portraitsGrid, man.portraits, async (item) => {
       try {
-        await stampAssetFile(item.file, {
+        await pasteAssetAsSelection(item.file, {
           label: `Portrait ${item.name}`,
           maxSide: 48,
           trackStickers: true,
@@ -739,11 +881,10 @@ async function openStickersPicker() {
         const jitterY = Math.floor(Math.random() * 20) - 10;
         const canvas = getMainCanvas();
         const maxSide = item.pack === "design" ? 44 : 40;
-        const scale = Math.min(1, maxSide / 64);
-        const dw = Math.round(48 * scale);
+        const dw = maxSide;
         const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
         const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
-        await stampAssetFile(item.file, {
+        await pasteAssetAsSelection(item.file, {
           label: `Sticker ${item.name}`,
           maxSide,
           x,
@@ -780,6 +921,7 @@ function clearStickersLayer() {
     ctx.putImageData(snap, 0, 0);
   };
   try {
+    win.deselect?.();
     if (typeof win.undoable === "function") {
       win.undoable({ name: "Clear stickers" }, apply);
     } else {
@@ -793,11 +935,11 @@ function clearStickersLayer() {
   namePortraitStampSlug = "";
   setAppStatus("Stickers cleared.");
   focusPaint();
+  updateDeskPreview(true);
 }
 
 function forceBuddyView(win) {
   try {
-    // Prefer public hooks; fall back to globals if present.
     if (typeof win.set_magnification === "function") {
       win.set_magnification(DISPLAY_MAG);
     }
@@ -806,12 +948,87 @@ function forceBuddyView(win) {
   }
 }
 
-async function ensureBuddyCanvas(win) {
+function updateModeSelectionUi(modeId) {
+  for (const btn of modeButtons) {
+    const selected = btn.dataset.mode === modeId;
+    btn.setAttribute("aria-selected", selected ? "true" : "false");
+  }
+  const mode = MODES[modeId];
+  if (paintTitle && mode) {
+    paintTitle.textContent = mode.title;
+  }
+}
+
+async function applyMode(modeId, { announce = true } = {}) {
+  const mode = MODES[modeId] || MODES.artist;
+  currentMode = mode.id;
+  updateModeSelectionUi(currentMode);
+
+  const win = paintWindow();
+  if (!win || !paintReady) {
+    setAppStatus("Paint is still loading…", "error");
+    return;
+  }
+
+  preStickerSnapshot = null;
+  namePortraitStampSlug = "";
+
   try {
-    await openBlankBuddy(win, preferredCanvasSize());
+    if (mode.openTemplate) {
+      await openImageAsBuddy(win, mode.openTemplate, `${mode.id}.png`);
+    } else {
+      await openBlankBuddy(win, preferredCanvasSize());
+    }
     forceBuddyView(win);
+
+    // Wait a tick so canvas size settles before pasting selections.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const pastes = mode.pasteStickers || [];
+    for (const item of pastes) {
+      await pasteAssetAsSelection(item.file, {
+        maxSide: item.maxSide,
+        x: item.x,
+        y: item.y,
+        trackStickers: true,
+        label: `Mode ${mode.label}`,
+      });
+      // Commit previous selection so next paste doesn't replace it.
+      try {
+        win.deselect?.();
+      } catch (_) {
+        /* ignore */
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+
+    focusPaint();
+    updateDeskPreview(true);
+    if (announce) {
+      setAppStatus(`${mode.label} — edit freely; Delete removes a selection.`);
+    }
   } catch (err) {
-    console.warn("Could not size canvas to buddy pixels", err);
+    console.warn(err);
+    setAppStatus(err.message || "Could not load mode", "error");
+  }
+}
+
+function updateDeskPreview(force = false) {
+  if (!deskPreview) return;
+  const canvas = getMainCanvas();
+  if (!canvas) return;
+  const ctx = deskPreview.getContext("2d");
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, deskPreview.width, deskPreview.height);
+  try {
+    ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, deskPreview.width, deskPreview.height);
+  } catch (_) {
+    /* cross-origin or mid-load */
+  }
+  if (!force && !deskPreviewTimer) {
+    deskPreviewTimer = window.setInterval(() => updateDeskPreview(true), 700);
   }
 }
 
@@ -827,11 +1044,29 @@ window.addEventListener(
   "keydown",
   (e) => {
     if (isTypingTarget(e.target)) return;
+    const win = paintWindow();
+    if (!win) return;
+
+    // Delete / Backspace removes the floating selection (portrait / sticker object).
+    if (e.key === "Delete" || e.key === "Backspace") {
+      try {
+        if (typeof win.delete_selection === "function") {
+          e.preventDefault();
+          e.stopPropagation();
+          win.delete_selection();
+          focusPaint();
+          updateDeskPreview();
+          setAppStatus("Selection removed.");
+          return;
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toUpperCase();
     if (k !== "Z" && k !== "Y") return;
-    const win = paintWindow();
-    if (!win) return;
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -841,6 +1076,7 @@ window.addEventListener(
         win.undo();
       }
       focusPaint();
+      updateDeskPreview();
     } catch (err) {
       console.warn(err);
     }
@@ -852,15 +1088,23 @@ paintShell?.addEventListener("pointerdown", () => {
   setTimeout(focusPaint, 0);
 });
 
-closeHint?.addEventListener("click", () => {
-  setAppStatus("Close box is decorative — keep drawing!");
-});
+for (const btn of modeButtons) {
+  btn.addEventListener("click", () => {
+    const modeId = btn.dataset.mode;
+    if (!modeId || modeId === currentMode) {
+      // Re-click reloads the starter template.
+      applyMode(modeId || currentMode);
+      return;
+    }
+    applyMode(modeId);
+  });
+}
 
 sendBtn.addEventListener("click", () => {
   sendDrawing();
 });
 clearBtn.addEventListener("click", () => {
-  resetDrawing();
+  applyMode(currentMode);
 });
 undoBtn.addEventListener("click", () => {
   paintUndo();
@@ -872,14 +1116,14 @@ refreshLibraryBtn.addEventListener("click", () => {
 portraitsBtn?.addEventListener("click", () => {
   openPortraitsPicker();
 });
-stickersBtn?.addEventListener("click", () => {
-  openStickersPicker();
-});
 portraitsClose?.addEventListener("click", () => portraitsDialog?.close());
 stickersClose?.addEventListener("click", () => stickersDialog?.close());
 portraitsDone?.addEventListener("click", () => portraitsDialog?.close());
 stickersDone?.addEventListener("click", () => stickersDialog?.close());
 clearStickersBtn?.addEventListener("click", () => {
+  clearStickersLayer();
+});
+document.getElementById("clearStickersToolbar")?.addEventListener("click", () => {
   clearStickersLayer();
 });
 
@@ -898,18 +1142,23 @@ namePortrait?.addEventListener("click", () => {
   maybeStampNamePortrait({ force: true });
 });
 
+fillClipArtGrid();
+updateModeSelectionUi(currentMode);
 setAppStatus("Loading Paint…");
 waitForPaintReady()
   .then(async ({ win }) => {
-    await ensureBuddyCanvas(win);
+    paintReady = true;
+    forceBuddyView(win);
     try {
       await loadAssetManifest();
       updateNamePortraitBadge();
     } catch (err) {
       console.warn("Sticker pack unavailable", err);
     }
+    await applyMode("tree", { announce: false });
     focusPaint();
-    setAppStatus("Ready — 160×128 · Portraits & Taco stickers available.");
+    updateDeskPreview(true);
+    setAppStatus("Ready — pick a mode, decorate, Send to Taco.");
   })
   .catch((err) => {
     console.error(err);

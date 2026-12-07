@@ -16,51 +16,124 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="mac-desktop">
-    <header class="mac-menubar" role="menubar" aria-label="Classic menu bar">
-      <span class="apple-mark" aria-hidden="true"></span>
-      <span class="menu-item">File</span>
-      <span class="menu-item">Edit</span>
-      <span class="menu-item">View</span>
-      <span class="menu-item">Special</span>
-      <span class="menubar-spacer"></span>
-      <strong class="menubar-brand">Drawn to Taco</strong>
-    </header>
-
-    <div class="mac-window paint-window" role="application" aria-label="Drawn to Taco">
-      <div class="mac-titlebar">
-        <button type="button" class="mac-close" id="closeHint" title="Close" aria-label="Close box"></button>
-        <div class="mac-title-stripes" aria-hidden="true"></div>
-        <div class="mac-title-text">Drawn to Taco</div>
-        <div class="mac-title-stripes" aria-hidden="true"></div>
-      </div>
-      <div class="bezel-stage" aria-hidden="false">
-        <div class="bezel-frame" title="Physical bezel ~33.4 × 25.90 mm">
-          <div class="paint-shell">
-            <iframe
-              id="jspaint"
-              class="jspaint-frame"
-              title="Paint"
-              src="jspaint/index.html"
-              allow="clipboard-read; clipboard-write"
-              tabindex="0"
-            ></iframe>
-          </div>
+  <div class="win-desktop">
+    <div class="win-window app-window" role="application" aria-label="Drawn to Taco">
+      <div class="win-titlebar">
+        <span class="win-title-icon" aria-hidden="true"></span>
+        <span class="win-title-text">Drawn to Taco</span>
+        <div class="win-caption-buttons" aria-hidden="true">
+          <span class="win-cap">_</span>
+          <span class="win-cap">□</span>
+          <span class="win-cap">×</span>
         </div>
-        <p class="bezel-caption">160×128 buddy pixels · shown ~3× · bezel ~33.4 × 25.90 mm</p>
       </div>
-      <div class="mac-sendbar">
-        <label class="name-field">
-          <span>Name</span>
-          <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
-          <img id="namePortrait" class="name-portrait hidden" alt="" width="28" height="28" />
-        </label>
-        <button id="portraitsBtn" type="button" class="mac-btn">Portraits</button>
-        <button id="stickersBtn" type="button" class="mac-btn">Taco stickers</button>
-        <button id="undoBtn" type="button" class="mac-btn">Undo</button>
-        <button id="clearCanvas" type="button" class="mac-btn">Reset</button>
-        <button id="send" type="button" class="mac-btn mac-btn-primary">Send to Taco</button>
-        <p id="status" role="status"></p>
+
+      <div class="win-menubar" role="menubar" aria-label="Menu bar">
+        <span class="menu-item">File</span>
+        <span class="menu-item">Edit</span>
+        <span class="menu-item">View</span>
+        <span class="menu-item">Send</span>
+        <span class="menu-item">Help</span>
+      </div>
+
+      <div class="app-body">
+        <aside class="mode-panel win-inset" aria-labelledby="modeHeading">
+          <h2 class="panel-heading" id="modeHeading">What would you like to send?</h2>
+          <div class="mode-list" role="listbox" aria-label="Message modes">
+            <button type="button" class="mode-btn" data-mode="psst" role="option" aria-selected="false">
+              <span class="mode-icon mode-icon-psst" aria-hidden="true"></span>
+              <span class="mode-copy">
+                <strong>Psst, Taco…</strong>
+                <small>Coffee, ping-pong or a little help</small>
+              </span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="thanks" role="option" aria-selected="false">
+              <span class="mode-icon mode-icon-thanks" aria-hidden="true"></span>
+              <span class="mode-copy">
+                <strong>A little appreciation</strong>
+                <small>Say thanks or make him smile</small>
+              </span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="tree" role="option" aria-selected="false">
+              <span class="mode-icon mode-icon-tree" aria-hidden="true"></span>
+              <span class="mode-copy">
+                <strong>Decorate Taco’s tree</strong>
+                <small>Colour a Christmas card</small>
+              </span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="artist" role="option" aria-selected="false">
+              <span class="mode-icon mode-icon-artist" aria-hidden="true"></span>
+              <span class="mode-copy">
+                <strong>I’m an artist</strong>
+                <small>Start with a blank canvas</small>
+              </span>
+            </button>
+          </div>
+        </aside>
+
+        <section class="paint-panel win-window nested-window" aria-label="Taco's Paint">
+          <div class="win-titlebar nested-titlebar">
+            <span class="win-title-text" id="paintTitle">Taco’s Paint</span>
+          </div>
+          <div class="paint-stage">
+            <div class="paint-shell">
+              <iframe
+                id="jspaint"
+                class="jspaint-frame"
+                title="Paint"
+                src="jspaint/index.html"
+                allow="clipboard-read; clipboard-write"
+                tabindex="0"
+              ></iframe>
+            </div>
+            <p class="paint-caption">Buddy pixels <strong>160×128</strong> · shown ~3× · starter art is editable / removable</p>
+          </div>
+          <div class="paint-toolbar">
+            <button id="undoBtn" type="button" class="win-btn">Undo</button>
+            <button id="clearCanvas" type="button" class="win-btn">Reset mode</button>
+            <button id="portraitsBtn" type="button" class="win-btn">Portraits</button>
+            <p id="status" role="status"></p>
+          </div>
+        </section>
+
+        <aside class="side-panel">
+          <div class="win-window nested-window clip-window">
+            <div class="win-titlebar nested-titlebar">
+              <span class="win-title-text">Taco’s clip art</span>
+            </div>
+            <div class="clip-body">
+              <div id="clipGrid" class="clip-grid" aria-label="Clip art stickers"></div>
+              <p class="clip-hint">Click to place as a selection — drag to move, Delete/Backspace to remove</p>
+              <button type="button" id="clearStickersToolbar" class="win-btn" style="width:100%;margin-top:6px">Clear stickers</button>
+            </div>
+          </div>
+
+          <div class="win-window nested-window desk-window">
+            <div class="win-titlebar nested-titlebar">
+              <span class="win-title-text">On Taco’s desk</span>
+            </div>
+            <div class="desk-body">
+              <div class="desk-scene" aria-hidden="true">
+                <div class="crt">
+                  <div class="crt-bezel">
+                    <canvas id="deskPreview" width="160" height="128" aria-label="Desk preview"></canvas>
+                  </div>
+                  <div class="crt-stand"></div>
+                </div>
+                <div class="desk-props">
+                  <span class="desk-mug" title="Coffee"></span>
+                  <span class="desk-sticky" title="Note"></span>
+                </div>
+              </div>
+              <label class="from-field">
+                <span>From:</span>
+                <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
+                <img id="namePortrait" class="name-portrait hidden" alt="" width="28" height="28" />
+              </label>
+              <button id="send" type="button" class="win-btn win-btn-primary send-btn">Send to Taco</button>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
 
@@ -69,19 +142,16 @@
       <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
       by Isaiah Odhner
       (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Thick strokes · buddy ST7735 <strong>160×128</strong>.
+      Exact buddy ST7735 <strong>160×128</strong>.
     </p>
 
-    <section class="mac-window library-window" aria-labelledby="libraryTitle">
-      <div class="mac-titlebar">
-        <span class="mac-close" aria-hidden="true"></span>
-        <div class="mac-title-stripes" aria-hidden="true"></div>
-        <div class="mac-title-text" id="libraryTitle">Drawn to Taco — gallery</div>
-        <div class="mac-title-stripes" aria-hidden="true"></div>
-        <button type="button" id="refreshLibrary" class="mac-caption-btn" title="Refresh">↻</button>
+    <section class="win-window library-window" aria-labelledby="libraryTitle">
+      <div class="win-titlebar">
+        <span class="win-title-text" id="libraryTitle">Drawn to Taco — gallery</span>
+        <button type="button" id="refreshLibrary" class="win-caption-btn" title="Refresh">↻</button>
       </div>
       <div class="library-body">
-        <p class="library-lede">Newest first. Click a picture to open it larger.</p>
+        <p class="library-lede">Newest first. Click a picture to open it larger. Keeps up to 1000 drawings.</p>
         <div id="libraryGrid" class="library-grid"></div>
         <p id="libraryEmpty" class="library-empty hidden">No drawings yet — be the first!</p>
         <p id="libraryStatus" class="library-status" role="status"></p>
@@ -89,45 +159,44 @@
     </section>
   </div>
 
-  <dialog id="previewDialog" class="mac-dialog">
+  <dialog id="previewDialog" class="win-dialog">
     <form method="dialog">
-      <div class="mac-titlebar dialog-titlebar">
-        <span class="mac-close" aria-hidden="true"></span>
-        <div class="mac-title-text">Drawn to Taco</div>
+      <div class="win-titlebar dialog-titlebar">
+        <span class="win-title-text">Drawn to Taco</span>
       </div>
       <div class="dialog-body">
         <div class="bezel-preview">
           <img id="previewImg" alt="" />
         </div>
         <p id="previewCaption"></p>
-        <button value="close" class="mac-btn">OK</button>
+        <button value="close" class="win-btn">OK</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="portraitsDialog" class="mac-dialog pack-dialog">
-    <div class="mac-titlebar dialog-titlebar">
-      <button type="button" class="mac-close" id="portraitsClose" aria-label="Close"></button>
-      <div class="mac-title-text">Portraits</div>
+  <dialog id="portraitsDialog" class="win-dialog pack-dialog">
+    <div class="win-titlebar dialog-titlebar">
+      <button type="button" class="win-close" id="portraitsClose" aria-label="Close">×</button>
+      <span class="win-title-text">Portraits</span>
     </div>
     <div class="dialog-body pack-body">
       <p class="pack-lede">Stamp a colleague on the 160×128 canvas.</p>
       <div id="portraitsGrid" class="pack-grid"></div>
-      <button type="button" class="mac-btn" id="portraitsDone">Done</button>
+      <button type="button" class="win-btn" id="portraitsDone">Done</button>
     </div>
   </dialog>
 
-  <dialog id="stickersDialog" class="mac-dialog pack-dialog">
-    <div class="mac-titlebar dialog-titlebar">
-      <button type="button" class="mac-close" id="stickersClose" aria-label="Close"></button>
-      <div class="mac-title-text">Taco stickers</div>
+  <dialog id="stickersDialog" class="win-dialog pack-dialog">
+    <div class="win-titlebar dialog-titlebar">
+      <button type="button" class="win-close" id="stickersClose" aria-label="Close">×</button>
+      <span class="win-title-text">More stickers</span>
     </div>
     <div class="dialog-body pack-body">
-      <p class="pack-lede">Coffee, taco, office icons + design set.</p>
+      <p class="pack-lede">Full Taco sticker pack.</p>
       <div id="stickersGrid" class="pack-grid"></div>
       <div class="pack-actions">
-        <button type="button" class="mac-btn" id="clearStickersBtn">Clear stickers</button>
-        <button type="button" class="mac-btn" id="stickersDone">Done</button>
+        <button type="button" class="win-btn" id="clearStickersBtn">Clear stickers</button>
+        <button type="button" class="win-btn" id="stickersDone">Done</button>
       </div>
     </div>
   </dialog>
