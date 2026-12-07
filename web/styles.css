@@ -812,11 +812,11 @@ body {
   height: 56px;
   max-width: none;
   max-height: none;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: #c0c0c0;
+  background: #fff;
   overflow: visible;
 }
 
@@ -873,11 +873,11 @@ body {
   height: 56px;
   max-width: none;
   max-height: none;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: #c0c0c0;
+  background: #fff;
   flex-shrink: 0;
 }
 

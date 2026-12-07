@@ -813,7 +813,7 @@ function updateNamePortraitBadge() {
   }
   lastMatchedPortraitSlug = match.slug;
   if (namePortrait) {
-    namePortrait.src = resolveAssetUrl(match.picker || match.file);
+    namePortrait.src = resolveAssetUrl(match.svg || match.picker || match.file);
     namePortrait.alt = match.name;
     namePortrait.title = `${match.name} — click to stamp`;
     namePortrait.classList.remove("hidden");
@@ -844,7 +844,7 @@ async function maybeStampNamePortrait({ force = false } = {}) {
   }
 }
 
-function fillPackGrid(container, items, onPick) {
+function fillPackGrid(container, items, onPick, { preferSvg = false } = {}) {
   if (!container) return;
   container.replaceChildren();
   for (const item of items) {
@@ -853,7 +853,10 @@ function fillPackGrid(container, items, onPick) {
     btn.className = "pack-card";
     btn.title = item.name;
     const img = document.createElement("img");
-    img.src = resolveAssetUrl(item.picker || item.file);
+    // Portraits: prefer the source SVG in the picker (black ink on white).
+    // Stamps still use crisp PNG via item.file — canvas paste stays nearest-neighbor.
+    const thumb = preferSvg && item.svg ? item.svg : item.picker || item.file;
+    img.src = resolveAssetUrl(thumb);
     img.alt = item.name;
     img.width = 72;
     img.height = 56;
@@ -924,20 +927,25 @@ async function fillClipArtGrid() {
 async function openPortraitsPicker() {
   try {
     const man = await loadAssetManifest();
-    fillPackGrid(portraitsGrid, man.portraits, async (item) => {
-      try {
-        await pasteAssetAsSelection(item.file, {
-          label: `Portrait ${item.name}`,
-          maxSide: 64,
-          trackStickers: true,
-        });
-        setAppStatus(`Stamped ${item.name}`);
-        portraitsDialog?.close();
-      } catch (err) {
-        console.warn(err);
-        setAppStatus(err.message || "Stamp failed", "error");
-      }
-    });
+    fillPackGrid(
+      portraitsGrid,
+      man.portraits,
+      async (item) => {
+        try {
+          await pasteAssetAsSelection(item.file, {
+            label: `Portrait ${item.name}`,
+            maxSide: 64,
+            trackStickers: true,
+          });
+          setAppStatus(`Stamped ${item.name}`);
+          portraitsDialog?.close();
+        } catch (err) {
+          console.warn(err);
+          setAppStatus(err.message || "Stamp failed", "error");
+        }
+      },
+      { preferSvg: true }
+    );
     portraitsDialog?.showModal();
   } catch (err) {
     console.warn(err);
