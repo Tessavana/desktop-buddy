@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Project Pages lives at /drawn-to-taco/ — set <base> before other relative URLs.
+    (function () {
+      var path = location.pathname || "";
+      if (path === "/drawn-to-taco" || path.indexOf("/drawn-to-taco/") === 0) {
+        document.write('<base href="/drawn-to-taco/" />');
+      }
+    })();
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Drawn to Taco</title>
@@ -44,7 +53,10 @@
         <label class="name-field">
           <span>Name</span>
           <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
+          <img id="namePortrait" class="name-portrait hidden" alt="" width="28" height="28" />
         </label>
+        <button id="portraitsBtn" type="button" class="mac-btn">Portraits</button>
+        <button id="stickersBtn" type="button" class="mac-btn">Taco stickers</button>
         <button id="undoBtn" type="button" class="mac-btn">Undo</button>
         <button id="clearCanvas" type="button" class="mac-btn">Reset</button>
         <button id="send" type="button" class="mac-btn mac-btn-primary">Send to Taco</button>
@@ -91,6 +103,33 @@
         <button value="close" class="mac-btn">OK</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="portraitsDialog" class="mac-dialog pack-dialog">
+    <div class="mac-titlebar dialog-titlebar">
+      <button type="button" class="mac-close" id="portraitsClose" aria-label="Close"></button>
+      <div class="mac-title-text">Portraits</div>
+    </div>
+    <div class="dialog-body pack-body">
+      <p class="pack-lede">Stamp a colleague on the 160×128 canvas.</p>
+      <div id="portraitsGrid" class="pack-grid"></div>
+      <button type="button" class="mac-btn" id="portraitsDone">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="stickersDialog" class="mac-dialog pack-dialog">
+    <div class="mac-titlebar dialog-titlebar">
+      <button type="button" class="mac-close" id="stickersClose" aria-label="Close"></button>
+      <div class="mac-title-text">Taco stickers</div>
+    </div>
+    <div class="dialog-body pack-body">
+      <p class="pack-lede">Coffee, taco, office icons + design set.</p>
+      <div id="stickersGrid" class="pack-grid"></div>
+      <div class="pack-actions">
+        <button type="button" class="mac-btn" id="clearStickersBtn">Clear stickers</button>
+        <button type="button" class="mac-btn" id="stickersDone">Done</button>
+      </div>
+    </div>
   </dialog>
 
   <script src="config.js"></script>

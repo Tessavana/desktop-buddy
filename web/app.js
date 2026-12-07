@@ -22,6 +22,25 @@ const previewCaption = document.getElementById("previewCaption");
 const paintFrame = document.getElementById("jspaint");
 const paintShell = document.querySelector(".paint-shell");
 const closeHint = document.getElementById("closeHint");
+const namePortrait = document.getElementById("namePortrait");
+const portraitsBtn = document.getElementById("portraitsBtn");
+const stickersBtn = document.getElementById("stickersBtn");
+const portraitsDialog = document.getElementById("portraitsDialog");
+const stickersDialog = document.getElementById("stickersDialog");
+const portraitsGrid = document.getElementById("portraitsGrid");
+const stickersGrid = document.getElementById("stickersGrid");
+const portraitsClose = document.getElementById("portraitsClose");
+const stickersClose = document.getElementById("stickersClose");
+const portraitsDone = document.getElementById("portraitsDone");
+const stickersDone = document.getElementById("stickersDone");
+const clearStickersBtn = document.getElementById("clearStickersBtn");
+
+/** @type {{ portraits: any[], stickers: any[], nameToSlug: Record<string,string> } | null} */
+let assetManifest = null;
+/** Canvas snapshot before sticker stamps (for Clear stickers). */
+let preStickerSnapshot = null;
+let lastMatchedPortraitSlug = "";
+let namePortraitStampSlug = "";
 
 function apiBase() {
   const raw =
@@ -477,6 +496,8 @@ async function resetDrawing() {
     setAppStatus("Paint is still loading…", "error");
     return;
   }
+  preStickerSnapshot = null;
+  namePortraitStampSlug = "";
   try {
     await openBlankBuddy(win);
     setAppStatus("Drawing reset.");
@@ -494,6 +515,284 @@ async function resetDrawing() {
     setAppStatus("Canvas cleared.");
     focusPaint();
   }
+}
+
+function pageDirectoryUrl() {
+  const u = new URL(window.location.href);
+  // Honor <base> when present (GitHub project Pages).
+  const baseEl = document.querySelector("base[href]");
+  if (baseEl?.href) return new URL(baseEl.href);
+  if (/\.html?$/i.test(u.pathname)) {
+    u.pathname = u.pathname.replace(/[^/]+$/, "");
+  } else if (!u.pathname.endsWith("/")) {
+    u.pathname += "/";
+  }
+  return u;
+}
+
+function resolveAssetUrl(relPath) {
+  const rel = String(relPath || "").replace(/^\//, "");
+  return new URL(rel, pageDirectoryUrl()).href;
+}
+
+function normalizeNameKey(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\s+/g, " ");
+}
+
+async function loadAssetManifest() {
+  if (assetManifest) return assetManifest;
+  const res = await fetch(resolveAssetUrl("assets/manifest.json"), { cache: "no-cache" });
+  if (!res.ok) throw new Error(`Could not load stickers (${res.status})`);
+  assetManifest = await res.json();
+  return assetManifest;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load ${src}`));
+    img.src = src;
+  });
+}
+
+function capturePreStickerSnapshot() {
+  if (preStickerSnapshot) return;
+  const canvas = getMainCanvas();
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  preStickerSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function stampOntoCanvas(img, opts = {}) {
+  const canvas = getMainCanvas();
+  const win = paintWindow();
+  if (!canvas || !win) {
+    setAppStatus("Paint is still loading…", "error");
+    return false;
+  }
+
+  const maxSide = opts.maxSide || 48;
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height, 1));
+  const dw = Math.max(8, Math.round((img.naturalWidth || img.width) * scale));
+  const dh = Math.max(8, Math.round((img.naturalHeight || img.height) * scale));
+  let x = opts.x;
+  let y = opts.y;
+  if (typeof x !== "number") x = Math.floor((canvas.width - dw) / 2);
+  if (typeof y !== "number") y = Math.floor((canvas.height - dh) / 2);
+  x = Math.max(0, Math.min(canvas.width - dw, x));
+  y = Math.max(0, Math.min(canvas.height - dh, y));
+
+  if (opts.trackStickers !== false) {
+    capturePreStickerSnapshot();
+  }
+
+  const apply = () => {
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, x, y, dw, dh);
+  };
+
+  try {
+    if (typeof win.undoable === "function") {
+      win.undoable({ name: opts.label || "Stamp" }, apply);
+    } else {
+      apply();
+    }
+  } catch (err) {
+    console.warn(err);
+    apply();
+  }
+  focusPaint();
+  return true;
+}
+
+async function stampAssetFile(fileRel, opts = {}) {
+  const img = await loadImage(resolveAssetUrl(fileRel));
+  return stampOntoCanvas(img, opts);
+}
+
+function findPortraitBySlug(slug) {
+  if (!assetManifest) return null;
+  return assetManifest.portraits.find((p) => p.slug === slug) || null;
+}
+
+function matchPortraitForName(rawName) {
+  if (!assetManifest) return null;
+  const key = normalizeNameKey(rawName);
+  if (!key) return null;
+  const map = assetManifest.nameToSlug || {};
+  let slug = map[key];
+  if (!slug) {
+    // Also try collapsing spaces/hyphens: "jan geert" / "jan-geert"
+    const compact = key.replace(/[\s-]+/g, "");
+    for (const [k, v] of Object.entries(map)) {
+      if (k.replace(/[\s-]+/g, "") === compact) {
+        slug = v;
+        break;
+      }
+    }
+  }
+  if (!slug) return null;
+  return findPortraitBySlug(slug);
+}
+
+function updateNamePortraitBadge() {
+  const match = matchPortraitForName(drawerName.value);
+  if (!match) {
+    lastMatchedPortraitSlug = "";
+    namePortrait?.classList.add("hidden");
+    namePortrait?.removeAttribute("src");
+    namePortrait?.removeAttribute("title");
+    return null;
+  }
+  lastMatchedPortraitSlug = match.slug;
+  if (namePortrait) {
+    namePortrait.src = resolveAssetUrl(match.picker || match.file);
+    namePortrait.alt = match.name;
+    namePortrait.title = `${match.name} — click to stamp`;
+    namePortrait.classList.remove("hidden");
+  }
+  return match;
+}
+
+async function maybeStampNamePortrait({ force = false } = {}) {
+  const match = updateNamePortraitBadge();
+  if (!match) {
+    namePortraitStampSlug = "";
+    return;
+  }
+  if (!force && namePortraitStampSlug === match.slug) return;
+  try {
+    await stampAssetFile(match.file, {
+      label: `Portrait ${match.name}`,
+      maxSide: 40,
+      x: 4,
+      y: 4,
+      trackStickers: true,
+    });
+    namePortraitStampSlug = match.slug;
+    setAppStatus(`Portrait: ${match.name}`);
+  } catch (err) {
+    console.warn(err);
+    setAppStatus(err.message || "Could not stamp portrait", "error");
+  }
+}
+
+function fillPackGrid(container, items, onPick) {
+  if (!container) return;
+  container.replaceChildren();
+  for (const item of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pack-card";
+    btn.title = item.name;
+    const img = document.createElement("img");
+    img.src = resolveAssetUrl(item.picker || item.file);
+    img.alt = item.name;
+    img.width = 48;
+    img.height = 48;
+    img.loading = "lazy";
+    const label = document.createElement("span");
+    label.textContent = item.name;
+    btn.append(img, label);
+    btn.addEventListener("click", () => onPick(item));
+    container.appendChild(btn);
+  }
+}
+
+async function openPortraitsPicker() {
+  try {
+    const man = await loadAssetManifest();
+    fillPackGrid(portraitsGrid, man.portraits, async (item) => {
+      try {
+        await stampAssetFile(item.file, {
+          label: `Portrait ${item.name}`,
+          maxSide: 48,
+          trackStickers: true,
+        });
+        setAppStatus(`Stamped ${item.name}`);
+        portraitsDialog?.close();
+      } catch (err) {
+        console.warn(err);
+        setAppStatus(err.message || "Stamp failed", "error");
+      }
+    });
+    portraitsDialog?.showModal();
+  } catch (err) {
+    console.warn(err);
+    setAppStatus(err.message || "Could not open portraits", "error");
+  }
+}
+
+async function openStickersPicker() {
+  try {
+    const man = await loadAssetManifest();
+    fillPackGrid(stickersGrid, man.stickers, async (item) => {
+      try {
+        const jitterX = Math.floor(Math.random() * 24) - 12;
+        const jitterY = Math.floor(Math.random() * 20) - 10;
+        const canvas = getMainCanvas();
+        const maxSide = item.pack === "design" ? 44 : 40;
+        const scale = Math.min(1, maxSide / 64);
+        const dw = Math.round(48 * scale);
+        const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
+        const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
+        await stampAssetFile(item.file, {
+          label: `Sticker ${item.name}`,
+          maxSide,
+          x,
+          y,
+          trackStickers: true,
+        });
+        setAppStatus(`Sticker: ${item.name}`);
+      } catch (err) {
+        console.warn(err);
+        setAppStatus(err.message || "Stamp failed", "error");
+      }
+    });
+    stickersDialog?.showModal();
+  } catch (err) {
+    console.warn(err);
+    setAppStatus(err.message || "Could not open stickers", "error");
+  }
+}
+
+function clearStickersLayer() {
+  const canvas = getMainCanvas();
+  const win = paintWindow();
+  if (!canvas || !win) {
+    setAppStatus("Paint is still loading…", "error");
+    return;
+  }
+  if (!preStickerSnapshot) {
+    setAppStatus("No stickers to clear.");
+    return;
+  }
+  const snap = preStickerSnapshot;
+  const apply = () => {
+    const ctx = canvas.getContext("2d");
+    ctx.putImageData(snap, 0, 0);
+  };
+  try {
+    if (typeof win.undoable === "function") {
+      win.undoable({ name: "Clear stickers" }, apply);
+    } else {
+      apply();
+    }
+  } catch (err) {
+    console.warn(err);
+    apply();
+  }
+  preStickerSnapshot = null;
+  namePortraitStampSlug = "";
+  setAppStatus("Stickers cleared.");
+  focusPaint();
 }
 
 function forceBuddyView(win) {
@@ -570,12 +869,47 @@ refreshLibraryBtn.addEventListener("click", () => {
   loadLibrary();
 });
 
+portraitsBtn?.addEventListener("click", () => {
+  openPortraitsPicker();
+});
+stickersBtn?.addEventListener("click", () => {
+  openStickersPicker();
+});
+portraitsClose?.addEventListener("click", () => portraitsDialog?.close());
+stickersClose?.addEventListener("click", () => stickersDialog?.close());
+portraitsDone?.addEventListener("click", () => portraitsDialog?.close());
+stickersDone?.addEventListener("click", () => stickersDialog?.close());
+clearStickersBtn?.addEventListener("click", () => {
+  clearStickersLayer();
+});
+
+let nameMatchTimer = 0;
+drawerName?.addEventListener("input", () => {
+  updateNamePortraitBadge();
+  window.clearTimeout(nameMatchTimer);
+  nameMatchTimer = window.setTimeout(() => {
+    maybeStampNamePortrait({ force: false });
+  }, 450);
+});
+drawerName?.addEventListener("change", () => {
+  maybeStampNamePortrait({ force: false });
+});
+namePortrait?.addEventListener("click", () => {
+  maybeStampNamePortrait({ force: true });
+});
+
 setAppStatus("Loading Paint…");
 waitForPaintReady()
   .then(async ({ win }) => {
     await ensureBuddyCanvas(win);
+    try {
+      await loadAssetManifest();
+      updateNamePortraitBadge();
+    } catch (err) {
+      console.warn("Sticker pack unavailable", err);
+    }
     focusPaint();
-    setAppStatus("Ready — 160×128 buddy pixels (shown ~3×). Send when done.");
+    setAppStatus("Ready — 160×128 · Portraits & Taco stickers available.");
   })
   .catch((err) => {
     console.error(err);

@@ -36,9 +36,10 @@ Repo: [Tessavana/drawn-to-taco](https://github.com/Tessavana/drawn-to-taco)
 **At home**
 
 1. Open Drawn to Taco.  
-2. Draw with thick tools (defaults sized for the TFT).  
-3. Enter a **Name**, tap **Send to Taco**.  
-4. Browse the gallery.
+2. Draw with thick tools on the **160×128** canvas (shown ~3×).  
+3. Optional: **Portraits** / **Taco stickers** (Clear stickers restores pre-stamp art). Matching a colleague **Name** shows their icon and stamps it.  
+4. Enter a **Name**, tap **Send to Taco**.  
+5. Browse the gallery.
 
 **At the desk**
 

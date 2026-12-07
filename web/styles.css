@@ -262,6 +262,82 @@ body {
   font-weight: 400;
 }
 
+.name-portrait {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  border: 1px solid #000;
+  background: #fff;
+  object-fit: contain;
+}
+
+.pack-dialog {
+  max-width: min(92vw, 420px);
+  width: 100%;
+}
+
+.pack-body {
+  text-align: left;
+}
+
+.pack-lede {
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  max-height: min(50vh, 320px);
+  overflow: auto;
+  margin-bottom: 10px;
+  padding: 2px;
+}
+
+.pack-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+.pack-card img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #c0c0c0;
+}
+
+.pack-card:hover,
+.pack-card:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 1px;
+}
+
+.pack-card span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .mac-btn {
   min-height: 22px;
   padding: 2px 10px;
