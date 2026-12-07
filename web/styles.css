@@ -11,10 +11,10 @@
   --win-select-text: #ffffff;
   /* Physical buddy opening (mm). Screen fills this — no leftover L/R gap. */
   --bezel-aspect: 33.4 / 25.9;
-  /* Thin plastic lip only; paint frame spans the full casing width. */
-  --bezel-pad-x: 5px;
-  --bezel-pad-top: 6px;
-  --bezel-pad-bottom: 12px;
+  /* Minimal plastic lip — drawing fills the opening (no white letterbox). */
+  --bezel-pad-x: 3px;
+  --bezel-pad-top: 3px;
+  --bezel-pad-bottom: 3px;
   --font-ui: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Segoe UI", Geneva, sans-serif;
   /* Tall enough for 160×128 @ 3× + tools + palette without iframe scrollbars */
   --paint-stage-h: 560px;
@@ -570,15 +570,16 @@ body {
 #deskPreview {
   width: 100%;
   height: 100%;
-  /* Fill the casing opening edge-to-edge (slight width stretch vs 160×128). */
+  /* Fill opening edge-to-edge — no white side/bottom bars. */
   aspect-ratio: auto;
   object-fit: fill;
   image-rendering: pixelated;
-  background: #fff;
-  border: 2px solid #111;
+  background: #000;
+  border: 0;
   display: block;
   flex: 1 1 auto;
   min-height: 0;
+  vertical-align: top;
 }
 
 .crt-power-led {
@@ -725,6 +726,12 @@ body {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  line-height: 0; /* no baseline gap under preview img */
+}
+
+.library-card .lib-name,
+.library-card .lib-date {
+  line-height: 1.25;
 }
 
 .library-card:hover,
@@ -736,13 +743,15 @@ body {
 }
 
 .library-card img {
+  display: block; /* kills the classic 1px white baseline gap under imgs */
   width: 100%;
   aspect-ratio: var(--bezel-aspect);
-  object-fit: contain;
+  object-fit: fill; /* fill black frame — no white L/R or bottom bars */
   object-position: center;
-  background: #fff;
+  background: #000;
   border: 1px solid #000;
   image-rendering: pixelated;
+  vertical-align: top;
 }
 
 .lib-name {
@@ -796,14 +805,14 @@ body {
   aspect-ratio: var(--bezel-aspect);
   margin: 0 auto;
   border: 2px solid #000;
-  background: #1a1a1a;
-  /* Thin lip — drawing fills casing opening (no L/R gap). */
-  padding: 2.2% 2.2%;
+  background: #000;
+  padding: 0; /* drawing fills the black frame completely */
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
   justify-content: stretch;
   overflow: hidden;
+  line-height: 0;
 }
 
 .bezel-preview img,
@@ -816,7 +825,9 @@ body {
   object-fit: fill;
   object-position: center;
   image-rendering: pixelated;
-  background: #fff;
+  background: #000;
+  border: 0;
+  vertical-align: top;
 }
 
 .win-dialog img {
@@ -1048,6 +1059,8 @@ body {
   }
 
   .crt-bezel {
-    --bezel-pad-x: 4px;
+    --bezel-pad-x: 3px;
+    --bezel-pad-top: 3px;
+    --bezel-pad-bottom: 3px;
   }
 }
