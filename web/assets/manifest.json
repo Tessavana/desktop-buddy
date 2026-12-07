@@ -314,7 +314,7 @@
       "name": "Coffee",
       "slug": "coffee",
       "file": "assets/stickers/coffee.png",
-      "picker": "assets/stickers/coffee@2x.png",
+      "picker": "assets/svg/stickers/coffee.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/coffee.svg"
     },
@@ -322,7 +322,7 @@
       "name": "Coffee?",
       "slug": "coffee-q",
       "file": "assets/stickers/coffee-q.png",
-      "picker": "assets/stickers/coffee-q@2x.png",
+      "picker": "assets/svg/stickers/coffee-q.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/coffee-q.svg"
     },
@@ -330,7 +330,7 @@
       "name": "Heart",
       "slug": "heart",
       "file": "assets/stickers/heart.png",
-      "picker": "assets/stickers/heart@2x.png",
+      "picker": "assets/svg/stickers/heart.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/heart.svg"
     },
@@ -338,7 +338,7 @@
       "name": "Thanks Taco",
       "slug": "thanks-taco",
       "file": "assets/stickers/thanks-taco.png",
-      "picker": "assets/stickers/thanks-taco@2x.png",
+      "picker": "assets/svg/stickers/thanks-taco.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/thanks-taco.svg"
     },
@@ -346,7 +346,7 @@
       "name": "Ping Pong",
       "slug": "ping-pong",
       "file": "assets/stickers/ping-pong.png",
-      "picker": "assets/stickers/ping-pong@2x.png",
+      "picker": "assets/svg/stickers/ping-pong.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/ping-pong.svg"
     },
@@ -354,7 +354,7 @@
       "name": "Note",
       "slug": "note",
       "file": "assets/stickers/note.png",
-      "picker": "assets/stickers/note@2x.png",
+      "picker": "assets/svg/stickers/note.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/note.svg"
     },
@@ -362,7 +362,7 @@
       "name": "Taco",
       "slug": "taco",
       "file": "assets/stickers/taco.png",
-      "picker": "assets/stickers/taco@2x.png",
+      "picker": "assets/svg/stickers/taco.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/taco.svg"
     },
@@ -370,7 +370,7 @@
       "name": "Computer",
       "slug": "computer",
       "file": "assets/stickers/computer.png",
-      "picker": "assets/stickers/computer@2x.png",
+      "picker": "assets/svg/stickers/computer.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/computer.svg"
     },
@@ -378,7 +378,7 @@
       "name": "Lunch",
       "slug": "lunch",
       "file": "assets/stickers/lunch.png",
-      "picker": "assets/stickers/lunch@2x.png",
+      "picker": "assets/svg/stickers/lunch.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/lunch.svg"
     },
@@ -386,7 +386,7 @@
       "name": "Table Football",
       "slug": "table-football",
       "file": "assets/stickers/table-football.png",
-      "picker": "assets/stickers/table-football@2x.png",
+      "picker": "assets/svg/stickers/table-football.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/table-football.svg"
     },
@@ -394,7 +394,7 @@
       "name": "Sketchbook",
       "slug": "sketchbook",
       "file": "assets/stickers/sketchbook.png",
-      "picker": "assets/stickers/sketchbook@2x.png",
+      "picker": "assets/svg/stickers/sketchbook.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/sketchbook.svg"
     },
@@ -402,7 +402,7 @@
       "name": "Plant",
       "slug": "plant",
       "file": "assets/stickers/plant.png",
-      "picker": "assets/stickers/plant@2x.png",
+      "picker": "assets/svg/stickers/plant.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/plant.svg"
     },
@@ -410,7 +410,7 @@
       "name": "Christmas Tree",
       "slug": "christmas-tree",
       "file": "assets/stickers/christmas-tree.png",
-      "picker": "assets/stickers/christmas-tree@2x.png",
+      "picker": "assets/svg/stickers/christmas-tree.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/christmas-tree.svg"
     },
@@ -418,7 +418,7 @@
       "name": "Office",
       "slug": "office",
       "file": "assets/stickers/office.png",
-      "picker": "assets/stickers/office@2x.png",
+      "picker": "assets/svg/stickers/office.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/office.svg"
     },
@@ -426,7 +426,7 @@
       "name": "AH Walk",
       "slug": "ah-walk",
       "file": "assets/stickers/ah-walk.png",
-      "picker": "assets/stickers/ah-walk@2x.png",
+      "picker": "assets/svg/stickers/ah-walk.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/ah-walk.svg"
     },
@@ -434,7 +434,7 @@
       "name": "Pinterest",
       "slug": "pinterest",
       "file": "assets/stickers/pinterest.png",
-      "picker": "assets/stickers/pinterest@2x.png",
+      "picker": "assets/svg/stickers/pinterest.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/pinterest.svg"
     },
@@ -442,7 +442,7 @@
       "name": "Rhino",
       "slug": "rhino",
       "file": "assets/stickers/rhino.png",
-      "picker": "assets/stickers/rhino@2x.png",
+      "picker": "assets/svg/stickers/rhino.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/rhino.svg"
     },
@@ -450,7 +450,7 @@
       "name": "CAD",
       "slug": "cad",
       "file": "assets/stickers/cad.png",
-      "picker": "assets/stickers/cad@2x.png",
+      "picker": "assets/svg/stickers/cad.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/cad.svg"
     },
@@ -458,7 +458,7 @@
       "name": "Design",
       "slug": "design",
       "file": "assets/stickers/design.png",
-      "picker": "assets/stickers/design@2x.png",
+      "picker": "assets/svg/stickers/design.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/design.svg"
     },
@@ -466,7 +466,7 @@
       "name": "Star",
       "slug": "star",
       "file": "assets/stickers/star.png",
-      "picker": "assets/stickers/star@2x.png",
+      "picker": "assets/svg/stickers/star.svg",
       "pack": "taco",
       "svg": "assets/svg/stickers/star.svg"
     },
@@ -474,7 +474,7 @@
       "name": "3D Printer",
       "slug": "3d-printer",
       "file": "assets/stickers/3d-printer.png",
-      "picker": "assets/stickers/3d-printer@2x.png",
+      "picker": "assets/svg/stickers/3d-printer.svg",
       "pack": "design",
       "svg": "assets/svg/stickers/3d-printer.svg"
     },
@@ -482,7 +482,7 @@
       "name": "Prototyping",
       "slug": "prototyping",
       "file": "assets/stickers/prototyping.png",
-      "picker": "assets/stickers/prototyping@2x.png",
+      "picker": "assets/svg/stickers/prototyping.svg",
       "pack": "design",
       "svg": "assets/svg/stickers/prototyping.svg"
     },
@@ -490,7 +490,7 @@
       "name": "Sketching",
       "slug": "sketching",
       "file": "assets/stickers/sketching.png",
-      "picker": "assets/stickers/sketching@2x.png",
+      "picker": "assets/svg/stickers/sketching.svg",
       "pack": "design",
       "svg": "assets/svg/stickers/sketching.svg"
     },
@@ -498,7 +498,7 @@
       "name": "Materials",
       "slug": "materials",
       "file": "assets/stickers/materials.png",
-      "picker": "assets/stickers/materials@2x.png",
+      "picker": "assets/svg/stickers/materials.svg",
       "pack": "design",
       "svg": "assets/svg/stickers/materials.svg"
     }
