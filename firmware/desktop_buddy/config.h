@@ -25,9 +25,11 @@
 // Drawing view: no top title bar; slim bottom meta (name + date/time).
 #define MAC_TITLE_H  0
 #define MAC_BOTTOM_H 10
+// Leave pixels below the caption clear of the physical bezel/casing crop.
+#define MAC_BOTTOM_INSET 4
 #define MAC_BORDER   1
-// Image area height = panelH - bottom (see showDrawingAt).
-#define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H)
+// Image area height = panelH - bottom chrome - bezel inset (see showDrawingAt).
+#define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H + MAC_BOTTOM_INSET)
 
 // --- Encoder ---
 #define ENC_A   D0

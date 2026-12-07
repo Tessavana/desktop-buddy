@@ -245,7 +245,11 @@ void formatDateTimeParts(const String& iso, char* dateOut, size_t dateLen, char*
 void drawMacBottomBar(int index) {
   const int panelW = tft.width();
   const int panelH = tft.height();
-  const int y0 = panelH - MAC_BOTTOM_H;
+  // Sit the caption a few pixels above the panel edge so the casing does not clip it.
+  const int y0 = panelH - MAC_BOTTOM_H - MAC_BOTTOM_INSET;
+  if (MAC_BOTTOM_INSET > 0) {
+    tft.fillRect(0, panelH - MAC_BOTTOM_INSET, panelW, MAC_BOTTOM_INSET, ST77XX_WHITE);
+  }
   tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_WHITE);
   tft.drawFastHLine(0, y0, panelW, ST77XX_BLACK);
 
@@ -577,7 +581,7 @@ bool showDrawingAt(int index, int slideDir = 0) {
   const int panelW = tft.width();
   const int panelH = tft.height();
   const int viewW = panelW;
-  const int viewH = panelH - MAC_TITLE_H - MAC_BOTTOM_H;
+  const int viewH = panelH - MAC_TITLE_H - MAC_BOTTOM_H - MAC_BOTTOM_INSET;
   if (viewW < 1 || viewH < 1) {
     Serial.println("Mac chrome leaves no image area");
     return false;
