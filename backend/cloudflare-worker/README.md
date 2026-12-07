@@ -39,11 +39,21 @@ Gallery should return JSON `{ "drawings": [ ... ] }`, not `404`.
 - `DELETE /api/drawings` — wipe all R2 drawings for the device (**auth**: `DEVICE_TOKEN` + `X-Device-Id`)
 - Device list/download still require `DEVICE_TOKEN` + `X-Device-Id`
 
-### Wipe gallery (start fresh for Mac format)
+### Wipe + seed default taco (Drawn to Taco)
+
+From repo root (token never committed):
 
 ```bash
-export DEVICE_TOKEN='…'   # never commit
-./scripts/wipe-drawings.sh
+export DEVICE_TOKEN='…'
+./backend/cloudflare-worker/scripts/reset-gallery.sh
 ```
 
-Agent environments usually lack Wrangler login / the token — run this locally after `npx wrangler deploy`.
+Or:
+
+```bash
+export DEVICE_TOKEN='…'
+./backend/cloudflare-worker/scripts/wipe-drawings.sh
+node backend/cloudflare-worker/scripts/seed-default-taco.mjs
+```
+
+Agent environments usually lack Wrangler login / the token — run wipe locally after `npx wrangler deploy`. Seed upload is open and can run without the token.

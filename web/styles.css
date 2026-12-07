@@ -3,8 +3,11 @@
   --mac-ink: #000000;
   --mac-desk: #ffffff;
   --mac-chrome: #ffffff;
+  --accenture-purple: #a100ff;
+  /* Physical bezel opening (CAD): 33.40 × 25.90 mm */
+  --bezel-aspect: 33.4 / 25.9;
   --font-ui: Chicago, Charcoal, Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --chrome-h: 7.75rem;
+  --chrome-h: 9.5rem;
 }
 
 * {
@@ -173,14 +176,47 @@ body {
   flex: 0 0 auto;
 }
 
+.bezel-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+
+.bezel-frame {
+  width: min(100%, 920px);
+  aspect-ratio: var(--bezel-aspect);
+  max-height: calc(100dvh - var(--chrome-h));
+  min-height: 220px;
+  border: 2px solid #000;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.bezel-caption {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 400;
+  background: #fff;
+  padding: 0 4px;
+}
+
 .paint-shell {
-  height: calc(100dvh - var(--chrome-h));
-  min-height: 260px;
+  width: 100%;
+  height: 100%;
   padding: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   background: #c0c0c0;
-  border-bottom: 1px solid #000;
 }
 
 .jspaint-frame {
@@ -315,8 +351,9 @@ body {
 
 .library-card img {
   width: 100%;
-  aspect-ratio: 160 / 128;
+  aspect-ratio: var(--bezel-aspect);
   object-fit: contain;
+  object-position: center;
   background: #fff;
   border: 1px solid #000;
   image-rendering: pixelated;
@@ -365,14 +402,28 @@ body {
   text-align: center;
 }
 
+.bezel-preview {
+  width: min(100%, 420px);
+  aspect-ratio: var(--bezel-aspect);
+  margin: 0 auto;
+  border: 2px solid #000;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
 .mac-dialog img {
   display: block;
   max-width: 100%;
+  max-height: 100%;
+  width: auto;
   height: auto;
+  object-fit: contain;
+  object-position: center;
   image-rendering: pixelated;
   background: #fff;
-  border: 1px solid #000;
-  margin: 0 auto;
 }
 
 .mac-dialog p {
@@ -382,16 +433,16 @@ body {
 
 @media (max-width: 640px) {
   :root {
-    --chrome-h: 9.5rem;
+    --chrome-h: 11rem;
   }
 
   .mac-window {
     margin: 0 4px;
   }
 
-  .paint-shell {
-    height: calc(100dvh - var(--chrome-h));
-    min-height: 220px;
+  .bezel-frame {
+    max-height: calc(100dvh - var(--chrome-h));
+    min-height: 200px;
   }
 
   .menu-item:nth-child(n + 4) {

@@ -201,40 +201,26 @@ void paintDosOnline(const char* detail) {
   tft.print(ip);
 }
 
+// Accenture purple #A100FF → RGB565
+static const uint16_t ACCENTURE_PURPLE = 0xA01F;
+
+// Full-screen Psst flicker only — no DOS/connecting chrome on this path.
+void paintPsstAlert(bool purplePhase) {
+  const uint16_t bg = purplePhase ? ACCENTURE_PURPLE : ST77XX_WHITE;
+  const uint16_t fg = purplePhase ? ST77XX_WHITE : ACCENTURE_PURPLE;
+  tft.fillScreen(bg);
+  tft.setTextWrap(false);
+  tft.setTextSize(2);
+  tft.setTextColor(fg);
+  // Center-ish "Psst," / "Taco..."
+  tft.setCursor(28, 44);
+  tft.print("Psst,");
+  tft.setCursor(22, 68);
+  tft.print("Taco...");
+}
+
 void paintMacAlert() {
-  // Classic Mac modal: white face, black border, title + two lines + OK affordance.
-  tft.fillScreen(ST77XX_BLACK);
-  const int x = 8;
-  const int y = 18;
-  const int w = tft.width() - 16;
-  const int h = 92;
-  tft.fillRect(x, y, w, h, ST77XX_WHITE);
-  tft.drawRect(x, y, w, h, ST77XX_BLACK);
-  tft.drawRect(x + 1, y + 1, w - 2, h - 2, ST77XX_BLACK);
-
-  // Title bar stripes
-  for (int ty = y + 3; ty < y + 12; ty += 2) {
-    tft.drawFastHLine(x + 4, ty, w - 8, ST77XX_BLACK);
-  }
-  tft.fillRect(x + (w / 2) - 28, y + 2, 56, 10, ST77XX_WHITE);
-  tft.setTextColor(ST77XX_BLACK);
-  tft.setTextSize(1);
-  tft.setCursor(x + (w / 2) - 22, y + 3);
-  tft.print("Alert");
-
-  tft.setCursor(x + 10, y + 28);
-  tft.print("Psst, Taco...");
-  tft.setCursor(x + 10, y + 44);
-  tft.print("Something was");
-  tft.setCursor(x + 10, y + 54);
-  tft.print("drawn to you.");
-
-  // Fake OK button
-  const int bx = x + w - 40;
-  const int by = y + h - 22;
-  tft.drawRect(bx, by, 30, 14, ST77XX_BLACK);
-  tft.setCursor(bx + 8, by + 3);
-  tft.print("OK");
+  paintPsstAlert(true);
 }
 
 void drawMacTitleBar(const char* title) {
@@ -257,25 +243,6 @@ void drawMacTitleBar(const char* title) {
   tft.print(title);
 }
 
-void formatDateTimeParts(const String& iso, char* dateOut, size_t dateLen, char* timeOut, size_t timeLen) {
-  // Expect mostly "2026-12-04T19:42:12.866Z" — show local-ish MM/DD and HH:MM.
-  dateOut[0] = '\0';
-  timeOut[0] = '\0';
-  if (iso.length() >= 10) {
-    // MM/DD from YYYY-MM-DD
-    snprintf(dateOut, dateLen, "%c%c/%c%c",
-             iso.charAt(5), iso.charAt(6), iso.charAt(8), iso.charAt(9));
-  } else {
-    snprintf(dateOut, dateLen, "--/--");
-  }
-  if (iso.length() >= 16) {
-    snprintf(timeOut, timeLen, "%c%c:%c%c",
-             iso.charAt(11), iso.charAt(12), iso.charAt(14), iso.charAt(15));
-  } else {
-    snprintf(timeOut, timeLen, "--:--");
-  }
-}
-
 void drawMacBottomBar(int index) {
   const int panelW = tft.width();
   const int panelH = tft.height();
@@ -283,20 +250,17 @@ void drawMacBottomBar(int index) {
   tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_WHITE);
   tft.drawFastHLine(0, y0, panelW, ST77XX_BLACK);
 
-  char dateBuf[8];
-  char timeBuf[8];
-  formatDateTimeParts(drawingUploaded[index], dateBuf, sizeof(dateBuf), timeBuf, sizeof(timeBuf));
-
+  // Meta: who made it only (no date/size/tech).
   String name = drawingNames[index];
-  if (name.isEmpty()) name = "untitled";
-  if (name.length() > 10) {
-    name = name.substring(0, 9) + ".";
+  if (name.isEmpty()) name = "someone";
+  if (name.length() > 24) {
+    name = name.substring(0, 23) + ".";
   }
 
   tft.setTextColor(ST77XX_BLACK);
   tft.setTextSize(1);
   tft.setCursor(2, y0 + 3);
-  tft.printf("%s %s %s", dateBuf, timeBuf, name.c_str());
+  tft.print(name);
 }
 
 void setState(UiState s, const String& detail = "") {
@@ -307,7 +271,7 @@ void setState(UiState s, const String& detail = "") {
   }
   switch (s) {
     case UiState::Boot:
-      paintStatus("Taco Buddy", "Booting...");
+      paintStatus("Drawn to Taco", "Booting...");
       break;
     case UiState::Connecting: {
       const char* ssid = detail.length() ? detail.c_str() : "-";
@@ -318,7 +282,7 @@ void setState(UiState s, const String& detail = "") {
       paintDosOnline(detail.c_str());
       break;
     case UiState::NoDrawings:
-      paintStatus("No drawings yet", "Send from Taco Paint", "Auto-sync every 30s");
+      paintStatus("No drawings yet", "Send from Drawn to Taco", "Auto-sync every 30s");
       break;
     case UiState::DownloadFailed:
       paintStatus("Download failed", detail.c_str(), "Check DEVICE_TOKEN");
@@ -548,16 +512,21 @@ static int encoderPending() {
   return d;
 }
 
-// Near-instant toilet-paper wipe along the long (landscape) axis.
+// Slow toilet-paper roll-in along the landscape axis.
+// Encoder stays responsive: another detent aborts mid-roll and snaps the frame.
 void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int destY) {
   if (encoderPending() != 0) {
     tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
     return;
   }
 
-  const int steps = 3;
+  const int steps = 20;       // slow, visible paper feed
+  const int stepDelayMs = 28;
   for (int s = 1; s <= steps; s++) {
-    if (encoderPending() != 0) break;
+    if (encoderPending() != 0) {
+      tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
+      return;
+    }
     const int show = (viewW * s) / steps;
     if (dir >= 0) {
       const int dstX = viewW - show;
@@ -577,6 +546,7 @@ void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int d
       tft.endWrite();
       if (show < viewW) tft.fillRect(show, destY, viewW - show, viewH, ST77XX_WHITE);
     }
+    delay(stepDelayMs);
   }
   tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
 }
@@ -610,7 +580,7 @@ bool showDrawingAt(int index, int slideDir = 0) {
 
   // Outer black hairline so the Mac window reads against any content.
   tft.fillScreen(ST77XX_BLACK);
-  drawMacTitleBar("Drawing");
+  drawMacTitleBar("Drawn to Taco");
 
   if (slideDir != 0) {
     toiletPaperRoll(frame, viewW, viewH, slideDir, MAC_TITLE_H);
@@ -633,8 +603,19 @@ void beginNewDrawingAlert(int index) {
     return;
   }
   alertTargetIndex = index;
-  alertUntilMs = millis() + 2800;
+  alertUntilMs = millis() + 2600;
   setState(UiState::AlertNew);
+  paintPsstAlert(true);
+}
+
+void tickPsstAlertFlicker() {
+  static uint32_t lastFlipMs = 0;
+  static bool purplePhase = true;
+  const uint32_t now = millis();
+  if (now - lastFlipMs < 140) return;
+  lastFlipMs = now;
+  purplePhase = !purplePhase;
+  paintPsstAlert(purplePhase);
 }
 
 void pruneOldestIfNeeded() {
@@ -983,9 +964,7 @@ bool syncDrawings() {
     const String url = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings/" + sid;
     Serial.print("Downloading ");
     Serial.println(sid);
-    if (!displayOff && uiState != UiState::AlertNew) {
-      paintDosScreen("Downloading", sid.c_str(), name.c_str());
-    }
+    // New-art path: stay quiet (no DOS/back-end chrome) → Psst alert next.
     const HttpFileResult got = httpGetToFile(url, localPath);
     if (!got.ok) {
       LittleFS.remove(localPath);
@@ -1029,7 +1008,7 @@ bool syncDrawings() {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("Desktop Buddy boot");
+  Serial.println("Drawn to Taco boot");
   Serial.print("MAC ");
   Serial.println(WiFi.macAddress());
 
@@ -1096,15 +1075,17 @@ void loop() {
 
   pollPowerButton();
 
-  // Finish "Psst, Taco…" alert → show the new drawing.
-  if (!displayOff && uiState == UiState::AlertNew && alertUntilMs != 0 &&
-      (int32_t)(millis() - alertUntilMs) >= 0) {
-    alertUntilMs = 0;
-    const int idx = (alertTargetIndex >= 0 && alertTargetIndex < drawingCount)
-                        ? alertTargetIndex
-                        : (drawingCount - 1);
-    alertTargetIndex = -1;
-    showDrawingAt(idx);
+  // Finish purple/white "Psst, Taco…" flicker → roll in the new drawing.
+  if (!displayOff && uiState == UiState::AlertNew) {
+    tickPsstAlertFlicker();
+    if (alertUntilMs != 0 && (int32_t)(millis() - alertUntilMs) >= 0) {
+      alertUntilMs = 0;
+      const int idx = (alertTargetIndex >= 0 && alertTargetIndex < drawingCount)
+                          ? alertTargetIndex
+                          : (drawingCount - 1);
+      alertTargetIndex = -1;
+      showDrawingAt(idx, 1);  // paper roll-in after Psst
+    }
   }
 
   // Knob press = power toggle (not sync). While off, ignore encoder.

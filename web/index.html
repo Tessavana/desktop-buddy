@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Taco's Paint — Desktop Buddy</title>
+  <title>Drawn to Taco</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -15,25 +15,30 @@
       <span class="menu-item">View</span>
       <span class="menu-item">Special</span>
       <span class="menubar-spacer"></span>
-      <strong class="menubar-brand">Taco's Paint</strong>
+      <strong class="menubar-brand">Drawn to Taco</strong>
     </header>
 
-    <div class="mac-window paint-window" role="application" aria-label="Taco's Paint">
+    <div class="mac-window paint-window" role="application" aria-label="Drawn to Taco">
       <div class="mac-titlebar">
         <button type="button" class="mac-close" id="closeHint" title="Close" aria-label="Close box"></button>
         <div class="mac-title-stripes" aria-hidden="true"></div>
-        <div class="mac-title-text">Untitled — 160×128</div>
+        <div class="mac-title-text">Drawn to Taco</div>
         <div class="mac-title-stripes" aria-hidden="true"></div>
       </div>
-      <div class="paint-shell">
-        <iframe
-          id="jspaint"
-          class="jspaint-frame"
-          title="JS Paint"
-          src="jspaint/index.html"
-          allow="clipboard-read; clipboard-write"
-          tabindex="0"
-        ></iframe>
+      <div class="bezel-stage" aria-hidden="false">
+        <div class="bezel-frame" title="Physical bezel ~33.4 × 25.90 mm">
+          <div class="paint-shell">
+            <iframe
+              id="jspaint"
+              class="jspaint-frame"
+              title="Paint"
+              src="jspaint/index.html"
+              allow="clipboard-read; clipboard-write"
+              tabindex="0"
+            ></iframe>
+          </div>
+        </div>
+        <p class="bezel-caption">Buddy screen · 33.4 × 25.90 mm · content centered</p>
       </div>
       <div class="mac-sendbar">
         <label class="name-field">
@@ -52,14 +57,14 @@
       <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
       by Isaiah Odhner
       (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Canvas is <strong>160×128</strong> (ST7735) — what you draw is what Taco sees.
+      Thick strokes · buddy ST7735 <strong>160×128</strong>.
     </p>
 
     <section class="mac-window library-window" aria-labelledby="libraryTitle">
       <div class="mac-titlebar">
         <span class="mac-close" aria-hidden="true"></span>
         <div class="mac-title-stripes" aria-hidden="true"></div>
-        <div class="mac-title-text" id="libraryTitle">Taco's gallery</div>
+        <div class="mac-title-text" id="libraryTitle">Drawn to Taco — gallery</div>
         <div class="mac-title-stripes" aria-hidden="true"></div>
         <button type="button" id="refreshLibrary" class="mac-caption-btn" title="Refresh">↻</button>
       </div>
@@ -76,10 +81,12 @@
     <form method="dialog">
       <div class="mac-titlebar dialog-titlebar">
         <span class="mac-close" aria-hidden="true"></span>
-        <div class="mac-title-text">Preview</div>
+        <div class="mac-title-text">Drawn to Taco</div>
       </div>
       <div class="dialog-body">
-        <img id="previewImg" alt="" />
+        <div class="bezel-preview">
+          <img id="previewImg" alt="" />
+        </div>
         <p id="previewCaption"></p>
         <button value="close" class="mac-btn">OK</button>
       </div>

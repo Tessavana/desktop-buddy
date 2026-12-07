@@ -144,7 +144,7 @@ function downsampleInkPreserving(sourceCanvas, destW, destH) {
       let g = src[ci + 1];
       let b = src[ci + 2];
 
-      // Keep any near-black ink in the source block (thin lines survive).
+      // Keep any non-white ink in the source block (thin strokes survive TFT).
       let darkest = 255 * 3;
       let inkR = r;
       let inkG = g;
@@ -154,7 +154,7 @@ function downsampleInkPreserving(sourceCanvas, destW, destH) {
         for (let sx = x0; sx < x1 && sx < srcW; sx++) {
           const i = (sy * srcW + sx) * 4;
           const lum = src[i] + src[i + 1] + src[i + 2];
-          if (lum < 90 * 3 && lum < darkest) {
+          if (lum < 220 * 3 && lum < darkest) {
             darkest = lum;
             inkR = src[i];
             inkG = src[i + 1];
@@ -402,7 +402,7 @@ async function sendDrawing() {
       throw new Error((data.error || `HTTP ${res.status}`) + detail);
     }
     const previewNote = data.previewUrl ? "" : " (Worker will synthesize preview)";
-    setAppStatus(`Sent to Taco! Thanks, ${name} (${w}×${h})${previewNote}`, "ok");
+    setAppStatus(`Sent! Thanks, ${name}${previewNote}`, "ok");
     try {
       await loadLibrary();
     } catch (_) {
@@ -494,9 +494,25 @@ async function resetDrawing() {
   }
 }
 
+function forceThickTools(win) {
+  try {
+    // Parent can poke jspaint globals (same-origin iframe).
+    if (typeof win.brush_size === "number") win.brush_size = Math.max(win.brush_size || 0, 12);
+    if (typeof win.pencil_size === "number") win.pencil_size = Math.max(win.pencil_size || 0, 6);
+    if (typeof win.stroke_size === "number") win.stroke_size = Math.max(win.stroke_size || 0, 5);
+    if (typeof win.eraser_size === "number") win.eraser_size = Math.max(win.eraser_size || 0, 16);
+    if (typeof win.airbrush_size === "number") win.airbrush_size = Math.max(win.airbrush_size || 0, 24);
+    win.$G?.trigger?.("option-changed");
+    win.$G?.trigger?.("invalidate-brush-canvases");
+  } catch (err) {
+    console.warn("Could not bump tool sizes", err);
+  }
+}
+
 async function ensureBuddyCanvas(win) {
   try {
     await openBlankBuddy(win, preferredCanvasSize());
+    forceThickTools(win);
   } catch (err) {
     console.warn("Could not size canvas to buddy aspect", err);
   }
@@ -561,7 +577,7 @@ waitForPaintReady()
   .then(async ({ win }) => {
     await ensureBuddyCanvas(win);
     focusPaint();
-    setAppStatus("Ready — draw at 160×128 aspect, then Send to Taco.");
+    setAppStatus("Ready — thick brushes on; Send when done.");
   })
   .catch((err) => {
     console.error(err);

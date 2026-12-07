@@ -61,11 +61,12 @@ let enable_fs_access_api = false;
 
 /** @type {BrushShape} */
 const default_brush_shape = "circle";
-const default_brush_size = 4;
-const default_eraser_size = 8;
-const default_airbrush_size = 9;
-const default_pencil_size = 1;
-const default_stroke_size = 1; // applies to lines, curves, shape outlines
+// Drawn to Taco: thick defaults so ink survives the 160×128 ST7735 after 2× downsample.
+const default_brush_size = 12;
+const default_eraser_size = 16;
+const default_airbrush_size = 24;
+const default_pencil_size = 6;
+const default_stroke_size = 5; // applies to lines, curves, shape outlines
 
 /** @type {BrushShape} */
 let brush_shape = default_brush_shape;
