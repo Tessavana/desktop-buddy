@@ -245,13 +245,8 @@ void formatDateTimeParts(const String& iso, char* dateOut, size_t dateLen, char*
 void drawMacBottomBar(int index) {
   const int panelW = tft.width();
   const int panelH = tft.height();
-  // Sit the caption a few pixels above the panel edge so the casing does not clip it.
-  const int y0 = panelH - MAC_BOTTOM_H - MAC_BOTTOM_INSET;
-  if (MAC_BOTTOM_INSET > 0) {
-    // Paper strip under the raised bar (visible bezel gap).
-    tft.fillRect(0, panelH - MAC_BOTTOM_INSET, panelW, MAC_BOTTOM_INSET, ST77XX_WHITE);
-  }
-  // Black bar + white letters (inverted chrome).
+  // Overlay caption on the bottom of the full-bleed drawing (no reserved white strip).
+  const int y0 = panelH - MAC_BOTTOM_H;
   tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_BLACK);
   tft.drawFastHLine(0, y0, panelW, ST77XX_WHITE);
 
@@ -569,10 +564,11 @@ bool showDrawingAt(int index, int slideDir = 0) {
 
   const int panelW = tft.width();
   const int panelH = tft.height();
+  // Full panel — encode is 160×128; do not shrink for caption (overlay instead).
   const int viewW = panelW;
-  const int viewH = panelH - MAC_TITLE_H - MAC_BOTTOM_H - MAC_BOTTOM_INSET;
+  const int viewH = panelH;
   if (viewW < 1 || viewH < 1) {
-    Serial.println("Mac chrome leaves no image area");
+    Serial.println("TFT has no image area");
     return false;
   }
 
@@ -587,7 +583,7 @@ bool showDrawingAt(int index, int slideDir = 0) {
     return false;
   }
 
-  // Full-bleed image + slim bottom meta only (no top title / product name).
+  // Full-bleed 160×128; name/time painted on top afterward.
   tft.fillScreen(ST77XX_BLACK);
   const int imageY = 0;
 
