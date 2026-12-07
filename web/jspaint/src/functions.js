@@ -4242,3 +4242,4 @@ window.sanity_check_blob = sanity_check_blob; // used by electron-injected.js
 // Taco Paint shell: Undo / Redo buttons + parent Ctrl+Z forwarding
 window.undo = undo;
 window.redo = redo;
+window.set_magnification = set_magnification;

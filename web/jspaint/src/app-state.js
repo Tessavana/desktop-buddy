@@ -11,7 +11,8 @@
 // Causes TypeScript errors
 // const { get_tool_by_id, make_monochrome_palette, make_history_node, default_palette, make_canvas, TOOL_PENCIL } = window;
 
-const default_magnification = 1;
+// Drawn to Taco: zoom the 160×128 canvas ~3× on screen (resolution stays TFT-native).
+const default_magnification = 3;
 
 /** @type {Tool} */
 const default_tool = window.get_tool_by_id(window.TOOL_PENCIL);

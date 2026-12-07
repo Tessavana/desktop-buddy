@@ -2,11 +2,10 @@
 
 Kids draw at home. Taco’s desk buddy shows it at the office.
 
-**Drawn to Taco** is a Classic Mac–styled shell around [JS Paint](https://github.com/1j01/jspaint) (MIT). Thick brushes, a canvas matched to the physical bezel (**~33.4 × 25.90 mm**), Name + Send. The desk buddy — Seeed XIAO ESP32-C6 + landscape **160×128** ST7735 — shows art in Mac chrome with the drawer’s name. One encoder detent = one drawing with a slow paper roll-in; a new piece flashes **Psst, Taco…** in Accenture purple + white.
+**Drawn to Taco** is a Classic Mac–styled shell around [JS Paint](https://github.com/1j01/jspaint) (MIT). Thick brushes on an exact **160×128** buddy canvas (shown ~3× on screen — not full-browser width), Name + Send. The desk buddy — Seeed XIAO ESP32-C6 + landscape **160×128** ST7735 — shows art with the drawer’s name + time. One encoder detent = one drawing with a slow paper roll-in; a new piece flashes **Psst, Taco…** in Accenture purple + white.
 
-Live site (after repo rename): [https://tessavana.github.io/drawn-to-taco/](https://tessavana.github.io/drawn-to-taco/)
-
-Until the GitHub repo is renamed to `drawn-to-taco`, Pages stays at `https://tessavana.github.io/desktop-buddy/`.
+Live site: [https://tessavana.github.io/drawn-to-taco/](https://tessavana.github.io/drawn-to-taco/)  
+Repo: [Tessavana/drawn-to-taco](https://github.com/Tessavana/drawn-to-taco)
 
 ## Hardware
 
@@ -67,25 +66,10 @@ web/                        Drawn to Taco (GitHub Pages)
 backend/cloudflare-worker   Upload / gallery / wipe / seed
 ```
 
-### Pages URL → drawn-to-taco
+### Pages
 
-GitHub project Pages URLs follow the **repo name**. Agent cannot rename (needs Tessavana GitHub auth). Do one of:
-
-**Option A — CLI (on your machine with `gh` logged in as Tessavana):**
-
-```bash
-gh repo rename drawn-to-taco --repo Tessavana/desktop-buddy --yes
-```
-
-**Option B — GitHub Settings clicks:**
-
-1. Open https://github.com/Tessavana/desktop-buddy/settings  
-2. Under **General** → **Repository name**, change `desktop-buddy` → `drawn-to-taco`  
-3. Confirm **Rename**  
-4. Wait for Pages to redeploy (Actions → “Deploy upload site to GitHub Pages”), then hard-refresh  
-   https://tessavana.github.io/drawn-to-taco/
-
-CORS already allows `https://tessavana.github.io` (all project paths). No base-path change in `web/` — assets are relative.
+Repo is **`Tessavana/drawn-to-taco`**. Site: https://tessavana.github.io/drawn-to-taco/  
+(Assets are relative — no `base` href required.) CORS already allows `https://tessavana.github.io`. After merging to `main`, wait for the Pages Action, then hard-refresh.
 
 ### Worker
 

@@ -2,8 +2,10 @@ const TARGET_W = 160;
 const TARGET_H = 128;
 const MAGIC = "DBUDY1";
 const DEFAULT_API_BASE = "https://desktop-buddy-api.taco-buddy.workers.dev";
-/** Working canvas is an integer multiple of the buddy panel (keeps edges pixel-aligned). */
-const CANVAS_SCALE = 2;
+/** Exact TFT pixels — no huge desktop canvas that collapses on Send. */
+const CANVAS_SCALE = 1;
+/** On-screen zoom inside JS Paint (CSS pixels per canvas pixel). */
+const DISPLAY_MAG = 3;
 
 const drawerName = document.getElementById("drawerName");
 const sendBtn = document.getElementById("send");
@@ -416,7 +418,7 @@ async function sendDrawing() {
   }
 }
 
-/** Exact buddy aspect: integer multiple of 160×128 (default 320×256). */
+/** Exact buddy framebuffer — 160×128 ST7735. */
 function preferredCanvasSize() {
   return {
     w: TARGET_W * CANVAS_SCALE,
@@ -494,27 +496,23 @@ async function resetDrawing() {
   }
 }
 
-function forceThickTools(win) {
+function forceBuddyView(win) {
   try {
-    // Parent can poke jspaint globals (same-origin iframe).
-    if (typeof win.brush_size === "number") win.brush_size = Math.max(win.brush_size || 0, 12);
-    if (typeof win.pencil_size === "number") win.pencil_size = Math.max(win.pencil_size || 0, 6);
-    if (typeof win.stroke_size === "number") win.stroke_size = Math.max(win.stroke_size || 0, 5);
-    if (typeof win.eraser_size === "number") win.eraser_size = Math.max(win.eraser_size || 0, 16);
-    if (typeof win.airbrush_size === "number") win.airbrush_size = Math.max(win.airbrush_size || 0, 24);
-    win.$G?.trigger?.("option-changed");
-    win.$G?.trigger?.("invalidate-brush-canvases");
+    // Prefer public hooks; fall back to globals if present.
+    if (typeof win.set_magnification === "function") {
+      win.set_magnification(DISPLAY_MAG);
+    }
   } catch (err) {
-    console.warn("Could not bump tool sizes", err);
+    console.warn("Could not set paint magnification", err);
   }
 }
 
 async function ensureBuddyCanvas(win) {
   try {
     await openBlankBuddy(win, preferredCanvasSize());
-    forceThickTools(win);
+    forceBuddyView(win);
   } catch (err) {
-    console.warn("Could not size canvas to buddy aspect", err);
+    console.warn("Could not size canvas to buddy pixels", err);
   }
 }
 
@@ -577,7 +575,7 @@ waitForPaintReady()
   .then(async ({ win }) => {
     await ensureBuddyCanvas(win);
     focusPaint();
-    setAppStatus("Ready — thick brushes on; Send when done.");
+    setAppStatus("Ready — 160×128 buddy pixels (shown ~3×). Send when done.");
   })
   .catch((err) => {
     console.error(err);

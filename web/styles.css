@@ -7,7 +7,9 @@
   /* Physical bezel opening (CAD): 33.40 × 25.90 mm */
   --bezel-aspect: 33.4 / 25.9;
   --font-ui: Chicago, Charcoal, Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --chrome-h: 9.5rem;
+  /* Compact paint stage: ~3× 160×128 canvas + toolbox, not full browser width */
+  --paint-stage-w: 560px;
+  --paint-stage-h: 460px;
 }
 
 * {
@@ -174,6 +176,11 @@ body {
 
 .paint-window {
   flex: 0 0 auto;
+  width: min(var(--paint-stage-w), calc(100vw - 16px));
+  max-width: var(--paint-stage-w);
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
 }
 
 .bezel-stage {
@@ -181,23 +188,24 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 10px 8px 8px;
+  padding: 8px;
   background: #fff;
   border-bottom: 1px solid #000;
 }
 
 .bezel-frame {
-  width: min(100%, 920px);
-  aspect-ratio: var(--bezel-aspect);
-  max-height: calc(100dvh - var(--chrome-h));
-  min-height: 220px;
+  /* Modest on-screen preview (~3× 160×128 + Paint chrome), not full-bleed */
+  width: 100%;
+  height: var(--paint-stage-h);
+  max-height: min(var(--paint-stage-h), 70dvh);
   border: 2px solid #000;
-  background: #000;
+  background: #c0c0c0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   overflow: hidden;
   box-shadow: inset 0 0 0 1px #fff;
+  image-rendering: pixelated;
 }
 
 .bezel-caption {
@@ -213,7 +221,7 @@ body {
   height: 100%;
   padding: 0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   overflow: hidden;
   background: #c0c0c0;
@@ -322,9 +330,16 @@ body {
   font-weight: 400;
 }
 
+.library-window {
+  width: min(560px, calc(100vw - 16px));
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
+}
+
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 10px;
 }
 
@@ -433,16 +448,22 @@ body {
 
 @media (max-width: 640px) {
   :root {
-    --chrome-h: 11rem;
+    --paint-stage-w: 100%;
+    --paint-stage-h: min(420px, 58dvh);
   }
 
   .mac-window {
     margin: 0 4px;
   }
 
+  .paint-window {
+    width: calc(100vw - 8px);
+    max-width: none;
+  }
+
   .bezel-frame {
-    max-height: calc(100dvh - var(--chrome-h));
-    min-height: 200px;
+    height: var(--paint-stage-h);
+    max-height: var(--paint-stage-h);
   }
 
   .menu-item:nth-child(n + 4) {
