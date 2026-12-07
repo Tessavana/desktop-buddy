@@ -23,6 +23,7 @@
 #include <LittleFS.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
+#include <Fonts/TomThumb.h>
 #include <ArduinoJson.h>
 #include <esp_wifi.h>
 
@@ -251,19 +252,23 @@ void drawMacBottomBar(int index) {
   // Meta: who made it + date/time. Empty name → Tessa. No product title on chrome.
   String name = drawingNames[index];
   if (name.isEmpty()) name = "Tessa";
-  // Leave room for " MM/DD HH:MM" (~12 chars) on a 160px / size-1 row.
-  if (name.length() > 12) {
-    name = name.substring(0, 11) + ".";
+  // TomThumb is ~4px wide; leave room for " MM/DD HH:MM" (~12 chars) on 160px.
+  if (name.length() > 14) {
+    name = name.substring(0, 13) + ".";
   }
 
   char dateBuf[8];
   char timeBuf[8];
   formatDateTimeParts(drawingUploaded[index], dateBuf, sizeof(dateBuf), timeBuf, sizeof(timeBuf));
 
-  tft.setTextColor(ST77XX_BLACK);
-  tft.setTextSize(1);  // not too big
-  tft.setCursor(2, y0 + 2);
+  // Opaque black on white (not gray/transparent). TomThumb is a step below the
+  // built-in 6×8 font — still readable at 160×128; default size 1 is already min.
+  tft.setFont(&TomThumb);
+  tft.setTextSize(1);
+  tft.setTextColor(ST77XX_BLACK, ST77XX_WHITE);
+  tft.setCursor(2, y0 + 7);  // TomThumb uses baseline, not top-left
   tft.printf("%s %s %s", name.c_str(), dateBuf, timeBuf);
+  tft.setFont();  // restore default for DOS/status screens
 }
 
 void setState(UiState s, const String& detail = "") {
@@ -515,7 +520,8 @@ static int encoderPending() {
   return d;
 }
 
-// Slow toilet-paper roll-in along the landscape axis.
+// Slow toilet-paper roll-in along the vertical axis (Classic desk-buddy paper feed).
+// dir >= 0: unrolls downward from the top; dir < 0: rises upward from the bottom.
 // Encoder stays responsive: another detent aborts mid-roll and snaps the frame.
 void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int destY) {
   if (encoderPending() != 0) {
@@ -530,24 +536,31 @@ void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int d
       tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
       return;
     }
-    const int show = (viewW * s) / steps;
+    const int show = (viewH * s) / steps;
     if (dir >= 0) {
-      const int dstX = viewW - show;
-      if (dstX > 0) tft.fillRect(0, destY, dstX, viewH, ST77XX_WHITE);
+      // Feed down from top: revealed band grows downward.
+      if (show < viewH) {
+        tft.fillRect(0, destY + show, viewW, viewH - show, ST77XX_WHITE);
+      }
       tft.startWrite();
-      for (int y = 0; y < viewH; y++) {
-        tft.setAddrWindow(dstX, destY + y, show, 1);
-        tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
+      for (int y = 0; y < show; y++) {
+        tft.setAddrWindow(0, destY + y, viewW, 1);
+        tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)viewW, true, false);
       }
       tft.endWrite();
     } else {
+      // Feed up from bottom: revealed band grows upward.
+      const int srcY = viewH - show;
+      const int dstY = destY + srcY;
+      if (srcY > 0) {
+        tft.fillRect(0, destY, viewW, srcY, ST77XX_WHITE);
+      }
       tft.startWrite();
-      for (int y = 0; y < viewH; y++) {
-        tft.setAddrWindow(0, destY + y, show, 1);
-        tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
+      for (int y = 0; y < show; y++) {
+        tft.setAddrWindow(0, dstY + y, viewW, 1);
+        tft.writePixels((uint16_t*)(frame + (size_t)(srcY + y) * viewW), (uint32_t)viewW, true, false);
       }
       tft.endWrite();
-      if (show < viewW) tft.fillRect(show, destY, viewW - show, viewH, ST77XX_WHITE);
     }
     delay(stepDelayMs);
   }

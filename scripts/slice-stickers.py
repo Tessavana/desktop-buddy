@@ -219,8 +219,42 @@ def content_bbox(mask: np.ndarray, pad: int = 2) -> tuple[int, int, int, int]:
     return max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad), min(h, y1 + pad)
 
 
+def largest_component(mask: np.ndarray) -> np.ndarray:
+    """Return a boolean mask containing only the largest connected True component."""
+    h, w = mask.shape
+    visited = np.zeros_like(mask, dtype=bool)
+    best: list[tuple[int, int]] = []
+    for y in range(h):
+        for x in range(w):
+            if not mask[y, x] or visited[y, x]:
+                continue
+            stack = [(y, x)]
+            visited[y, x] = True
+            comp: list[tuple[int, int]] = []
+            while stack:
+                cy, cx = stack.pop()
+                comp.append((cy, cx))
+                for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not visited[ny, nx]:
+                        visited[ny, nx] = True
+                        stack.append((ny, nx))
+            if len(comp) > len(best):
+                best = comp
+    out = np.zeros_like(mask, dtype=bool)
+    for cy, cx in best:
+        out[cy, cx] = True
+    return out
+
+
 def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12) -> Image.Image:
-    """Return RGBA with solid black ink on transparent background."""
+    """Return RGBA with solid black ink on transparent background.
+
+    Light paper sheets: dark pixels are ink (classic black line / fill art).
+    Dark sticker sheets (white face on black): keep the face transparent and
+    take dark pixels near the face as ink (hair + features). Also keep light
+    non-face detail (hair outlines) as ink. Never treat the whole white face
+    fill as ink — that produced film-negative silhouettes.
+    """
     rgb = rgba.convert("RGB")
     arr = np.asarray(rgb, dtype=np.float32)
     gray = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]).astype(np.uint8)
@@ -235,19 +269,32 @@ def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12
     if mean >= 128:
         ink = stretched < thr
     else:
-        inv = 255 - stretched
-        thr_inv = otsu_threshold(inv)
-        ink = inv < thr_inv
+        light = stretched >= thr
+        dark = ~light
+        face = largest_component(light)
+        if face.mean() < 0.005:
+            # Empty face — fall back to dark ink only (not inverted fill).
+            ink = dark
+        else:
+            # Grow face enough to capture surrounding hair that matches the bg.
+            grow = max(6, min(face.shape) // 12)
+            portrait_mask = face
+            for _ in range(grow):
+                portrait_mask = binary_dilate(portrait_mask)
+            face_core = binary_dilate(face)  # slight grow so face AA isn't "line" ink
+            ink_dark = dark & portrait_mask
+            ink_light_detail = light & portrait_mask & ~face_core
+            ink = ink_dark | ink_light_detail
 
+    # Light clean only — avoid heavy close that re-fills face holes.
     ink = binary_open(ink, 1)
-    ink = binary_close(ink, 1)
     ink = remove_small_components(ink, min_component)
     for _ in range(max(0, thicken)):
         ink = binary_dilate(ink)
 
     if ink.mean() < 0.01:
         ink = gray < 160
-        ink = binary_close(ink, 1)
+        ink = binary_open(ink, 1)
         ink = remove_small_components(ink, max(4, min_component // 2))
         for _ in range(max(0, thicken)):
             ink = binary_dilate(ink)
