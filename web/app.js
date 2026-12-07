@@ -41,7 +41,7 @@ const MODES = {
     label: "I’m an artist",
     pasteStickers: [],
   },
-  /** Category under “I’m an artist” — blank canvas + portrait stamp picker. */
+  /** Own top-level mode — blank canvas + portrait stamp picker (not under Artist). */
   portraits: {
     id: "portraits",
     title: "Taco’s Paint — Portraits",
@@ -693,6 +693,20 @@ async function pasteAssetAsSelection(fileRel, opts = {}) {
     return stampAssetFile(fileRel, opts);
   }
 
+  // Commit any prior floating stamp and stay "saved" so a second portrait
+  // never opens jspaint's Save changes? → Save As dialog.
+  try {
+    if (typeof win.taco_prepare_stamp === "function") {
+      win.taco_prepare_stamp();
+    } else {
+      win.deselect?.();
+      win.taco_mark_saved?.();
+    }
+  } catch (_) {
+    /* ignore */
+  }
+  dismissPaintSavePrompt(win);
+
   const img = await loadImage(resolveAssetUrl(fileRel));
   const sw = img.naturalWidth || img.width;
   const sh = img.naturalHeight || img.height;
@@ -705,7 +719,9 @@ async function pasteAssetAsSelection(fileRel, opts = {}) {
 
   try {
     win.taco_set_transparent_mode?.(true);
+    win.taco_mark_saved?.();
     win.paste(tile);
+    win.taco_mark_saved?.();
   } catch (err) {
     console.warn(err);
     return stampOntoCanvas(img, opts);
@@ -937,8 +953,9 @@ async function openPortraitsPicker() {
             maxSide: 64,
             trackStickers: true,
           });
-          setAppStatus(`Stamped ${item.name}`);
-          portraitsDialog?.close();
+          // Keep the picker open so a second portrait stamps without re-entering
+          // the mode (which used to hit Save changes? → Save As).
+          setAppStatus(`Stamped ${item.name} — pick another or Done`);
         } catch (err) {
           console.warn(err);
           setAppStatus(err.message || "Stamp failed", "error");
@@ -1084,22 +1101,25 @@ function updateModeSelectionUi(modeId) {
   }
 }
 
-/** Dismiss a leftover jspaint "Save changes?" box if one is still open. */
+/** Dismiss leftover jspaint "Save changes?" / Save As boxes if still open. */
 function dismissPaintSavePrompt(win) {
   try {
-    const doc = paintDocument();
-    if (!doc) return;
-    const buttons = Array.from(doc.querySelectorAll("button, .window-button, .button"));
-    const noBtn = buttons.find((b) => /^no$/i.test((b.textContent || "").trim()));
-    if (noBtn) noBtn.click();
+    win?.taco_mark_saved?.();
   } catch (_) {
     /* ignore */
   }
   try {
-    // Ensure next open skips the prompt even if a prior edit dirtied the doc.
-    if (typeof win !== "undefined" && win) {
-      /* saved flag handled inside taco_open_from_file */
+    const doc = paintDocument();
+    if (!doc) return;
+    const buttons = Array.from(doc.querySelectorAll("button, .window-button, .button"));
+    // Prefer Discard/No so we never fall through into Save As.
+    const discardBtn = buttons.find((b) => /^(no|discard)$/i.test((b.textContent || "").trim()));
+    if (discardBtn) {
+      discardBtn.click();
+      return;
     }
+    const cancelBtn = buttons.find((b) => /^cancel$/i.test((b.textContent || "").trim()));
+    if (cancelBtn) cancelBtn.click();
   } catch (_) {
     /* ignore */
   }
@@ -1265,9 +1285,16 @@ paintShell?.addEventListener("pointerdown", () => {
 for (const btn of modeButtons) {
   btn.addEventListener("click", () => {
     const modeId = btn.dataset.mode;
-    if (!modeId || modeId === currentMode) {
+    if (!modeId) return;
+    // Portraits is its own mode: re-click opens the stamp picker only — do not
+    // wipe the canvas / trip Save As when stamping another face.
+    if (modeId === currentMode && modeId === "portraits") {
+      openPortraitsPicker();
+      return;
+    }
+    if (modeId === currentMode) {
       // Re-click reloads the starter template.
-      applyMode(modeId || currentMode);
+      applyMode(modeId);
       return;
     }
     applyMode(modeId);
