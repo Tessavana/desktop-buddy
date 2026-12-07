@@ -7,32 +7,44 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="desktop">
-    <header class="brand-bar">
-      <strong>Taco's Paint</strong>
-      <span>Draw · send to the office</span>
+  <div class="mac-desktop">
+    <header class="mac-menubar" role="menubar" aria-label="Classic menu bar">
+      <span class="apple-mark" aria-hidden="true"></span>
+      <span class="menu-item">File</span>
+      <span class="menu-item">Edit</span>
+      <span class="menu-item">View</span>
+      <span class="menu-item">Special</span>
+      <span class="menubar-spacer"></span>
+      <strong class="menubar-brand">Taco's Paint</strong>
     </header>
 
-    <div class="paint-shell" role="application" aria-label="Taco's Paint">
-      <iframe
-        id="jspaint"
-        class="jspaint-frame"
-        title="JS Paint — classic MS Paint"
-        src="jspaint/index.html"
-        allow="clipboard-read; clipboard-write"
-        tabindex="0"
-      ></iframe>
-    </div>
-
-    <div class="send-strip">
-      <label class="name-field">
-        <span>Name</span>
-        <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
-      </label>
-      <button id="undoBtn" type="button" class="secondary">Undo</button>
-      <button id="clearCanvas" type="button" class="secondary">Reset drawing</button>
-      <button id="send" type="button">Send to Taco</button>
-      <p id="status" role="status"></p>
+    <div class="mac-window paint-window" role="application" aria-label="Taco's Paint">
+      <div class="mac-titlebar">
+        <button type="button" class="mac-close" id="closeHint" title="Close" aria-label="Close box"></button>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <div class="mac-title-text">Untitled — 160×128</div>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+      </div>
+      <div class="paint-shell">
+        <iframe
+          id="jspaint"
+          class="jspaint-frame"
+          title="JS Paint"
+          src="jspaint/index.html"
+          allow="clipboard-read; clipboard-write"
+          tabindex="0"
+        ></iframe>
+      </div>
+      <div class="mac-sendbar">
+        <label class="name-field">
+          <span>Name</span>
+          <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
+        </label>
+        <button id="undoBtn" type="button" class="mac-btn">Undo</button>
+        <button id="clearCanvas" type="button" class="mac-btn">Reset</button>
+        <button id="send" type="button" class="mac-btn mac-btn-primary">Send to Taco</button>
+        <p id="status" role="status"></p>
+      </div>
     </div>
 
     <p class="credit">
@@ -40,17 +52,19 @@
       <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
       by Isaiah Odhner
       (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Send scales to <strong>160×128</strong> for the buddy.
+      Canvas is <strong>160×128</strong> (ST7735) — what you draw is what Taco sees.
     </p>
 
-    <section class="library-window" aria-labelledby="libraryTitle">
-      <div class="title-bar">
-        <span class="title-icon" aria-hidden="true"></span>
-        <div class="title-text" id="libraryTitle">Taco's gallery — everything created</div>
-        <button type="button" id="refreshLibrary" class="caption-btn refresh-btn" title="Refresh">↻</button>
+    <section class="mac-window library-window" aria-labelledby="libraryTitle">
+      <div class="mac-titlebar">
+        <span class="mac-close" aria-hidden="true"></span>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <div class="mac-title-text" id="libraryTitle">Taco's gallery</div>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <button type="button" id="refreshLibrary" class="mac-caption-btn" title="Refresh">↻</button>
       </div>
       <div class="library-body">
-        <p class="library-lede">Newest drawings first. Tap a picture to open it larger.</p>
+        <p class="library-lede">Newest first. Click a picture to open it larger.</p>
         <div id="libraryGrid" class="library-grid"></div>
         <p id="libraryEmpty" class="library-empty hidden">No drawings yet — be the first!</p>
         <p id="libraryStatus" class="library-status" role="status"></p>
@@ -58,11 +72,17 @@
     </section>
   </div>
 
-  <dialog id="previewDialog" class="preview-dialog">
+  <dialog id="previewDialog" class="mac-dialog">
     <form method="dialog">
-      <img id="previewImg" alt="" />
-      <p id="previewCaption"></p>
-      <button value="close">Close</button>
+      <div class="mac-titlebar dialog-titlebar">
+        <span class="mac-close" aria-hidden="true"></span>
+        <div class="mac-title-text">Preview</div>
+      </div>
+      <div class="dialog-body">
+        <img id="previewImg" alt="" />
+        <p id="previewCaption"></p>
+        <button value="close" class="mac-btn">OK</button>
+      </div>
     </form>
   </dialog>
 

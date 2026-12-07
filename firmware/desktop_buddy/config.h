@@ -21,12 +21,20 @@
 #define TFT_ROTATION 3
 #define TFT_WIDTH    160
 #define TFT_HEIGHT   128
-#define CAPTION_H    12
+// Classic Mac chrome around the drawing (title + bottom status).
+#define MAC_TITLE_H  12
+#define MAC_BOTTOM_H 14
+#define MAC_BORDER   1
+// Image area height = panelH - title - bottom (see showDrawingAt).
+#define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H)
 
 // --- Encoder ---
 #define ENC_A   D0
 #define ENC_B   D1
 #define ENC_BTN D5  // push = display power/blank (not sync)
+// EC11 typically emits 4 quadrature steps per mechanical detent.
+#define ENC_STEPS_PER_DETENT 4
+#define ENC_DETENT_DEBOUNCE_MS 40
 
 // --- Storage / polling ---
 // RGB565 fit inside 160×128 ≈ 40KB (+ small header).

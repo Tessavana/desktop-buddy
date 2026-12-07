@@ -36,4 +36,14 @@ Gallery should return JSON `{ "drawings": [ ... ] }`, not `404`.
 - `POST /api/upload` — open; multipart `file` (rgb565) + optional `preview` (PNG) + `name`
 - `GET /api/drawings` — public list
 - `GET /api/drawings/:id/preview` — public PNG (synthesizes from rgb565 if `.preview.png` missing)
+- `DELETE /api/drawings` — wipe all R2 drawings for the device (**auth**: `DEVICE_TOKEN` + `X-Device-Id`)
 - Device list/download still require `DEVICE_TOKEN` + `X-Device-Id`
+
+### Wipe gallery (start fresh for Mac format)
+
+```bash
+export DEVICE_TOKEN='…'   # never commit
+./scripts/wipe-drawings.sh
+```
+
+Agent environments usually lack Wrangler login / the token — run this locally after `npx wrangler deploy`.

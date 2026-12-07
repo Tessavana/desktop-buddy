@@ -8,9 +8,12 @@
  *
  * Copy secrets.h.example -> secrets.h before building.
  *
- * Landscape TFT (160×128). Knob turns = carousel.
+ * Landscape TFT (160×128). Knob turns = carousel (1 detent = 1 drawing).
  * Knob press = display on/off via TFT_BL (D6) blanking pin — not sync.
  * Cloud sync is timer-only (POLL_INTERVAL_MS).
+ *
+ * UI: DOS-style connecting screen; Classic Mac chrome around drawings;
+ * Mac alert "Psst, Taco…" when a new drawing arrives.
  */
 
 #include <WiFi.h>
@@ -48,6 +51,7 @@ enum class UiState : uint8_t {
   Showing,
   DownloadFailed,
   WifiLost,
+  AlertNew,
   PowerOff
 };
 
@@ -56,16 +60,22 @@ String statusDetail;
 
 String drawingIds[MAX_DRAWINGS];
 String drawingNames[MAX_DRAWINGS];
+String drawingUploaded[MAX_DRAWINGS];  // ISO-ish timestamps from API
 int drawingCount = 0;
 int currentIndex = 0;
 
-volatile int encDelta = 0;
+// Encoder: accumulate quadrature, emit ±1 per mechanical detent.
+volatile int encQuadAcc = 0;
+volatile int encDelta = 0;  // detents pending (signed)
 volatile uint8_t encPrev = 0;
+volatile uint32_t encLastDetentMs = 0;
 volatile bool btnPressed = false;
 uint32_t lastPollMs = 0;
 uint32_t lastWifiAttemptMs = 0;
 bool wifiWasConnected = false;
 bool displayOff = false;
+uint32_t alertUntilMs = 0;
+int alertTargetIndex = -1;
 
 typedef struct {
   const char* ssid;
@@ -83,19 +93,210 @@ static const int WIFI_NETWORK_COUNT =
     (int)(sizeof(WIFI_NETWORKS) / sizeof(WIFI_NETWORKS[0]));
 static int preferredWifiIndex = 0;
 
-// --- UI helpers ---
+// --- DOS / CMD style helpers ---
+void dosDotLeader(char* out, size_t outLen, const char* label, int col) {
+  // "SSID . . . . . :" style, truncated to fit ST7735.
+  if (!out || outLen < 4) return;
+  size_t li = 0;
+  while (label[li] && li + 1 < outLen) {
+    out[li] = label[li];
+    li++;
+  }
+  out[li] = '\0';
+  int pos = (int)li;
+  if (pos < col) {
+    if (pos + 1 < (int)outLen) {
+      out[pos++] = ' ';
+    }
+    while (pos < col - 2 && pos + 1 < (int)outLen) {
+      out[pos++] = '.';
+      if (pos + 1 < (int)outLen) out[pos++] = ' ';
+    }
+    if (pos + 1 < (int)outLen) out[pos++] = ':';
+    if (pos + 1 < (int)outLen) out[pos++] = ' ';
+    out[pos] = '\0';
+  }
+}
+
+void paintDosScreen(const char* statusLine, const char* ssidLine, const char* macLine) {
+  tft.fillScreen(ST77XX_BLACK);
+  tft.setTextWrap(false);
+  tft.setTextSize(1);
+  tft.setTextColor(ST77XX_WHITE);
+
+  int y = 2;
+  tft.setCursor(2, y);
+  tft.print("C:\\BUDDY>connect");
+  y += 10;
+  tft.setCursor(2, y);
+  tft.print("Wi-Fi Configuration");
+  y += 12;
+
+  char line[28];
+  dosDotLeader(line, sizeof(line), "SSID", 12);
+  tft.setCursor(2, y);
+  tft.print(line);
+  tft.print(ssidLine && ssidLine[0] ? ssidLine : "-");
+  y += 10;
+
+  dosDotLeader(line, sizeof(line), "MAC", 12);
+  tft.setCursor(2, y);
+  tft.print(line);
+  // Truncate MAC to fit (XX:XX:XX:XX:XX:XX = 17)
+  if (macLine && macLine[0]) {
+    char macShort[18];
+    strncpy(macShort, macLine, 17);
+    macShort[17] = '\0';
+    tft.print(macShort);
+  } else {
+    tft.print("-");
+  }
+  y += 10;
+
+  dosDotLeader(line, sizeof(line), "Status", 12);
+  tft.setCursor(2, y);
+  tft.print(line);
+  tft.print(statusLine && statusLine[0] ? statusLine : "...");
+  y += 12;
+
+  tft.setCursor(2, y);
+  tft.print("Trying home & office");
+  y += 10;
+  tft.setCursor(2, y);
+  tft.print("Press knob = power");
+}
+
 void paintStatus(const char* title, const char* line2 = "", const char* line3 = "") {
+  // Fallback non-DOS status (boot / errors) — still high-contrast mono.
   tft.fillScreen(ST77XX_BLACK);
   tft.setTextWrap(true);
-  tft.setTextColor(ST77XX_CYAN);
+  tft.setTextColor(ST77XX_WHITE);
   tft.setTextSize(1);
   tft.setCursor(4, 8);
   tft.println(title);
-  tft.setTextColor(ST77XX_WHITE);
   tft.setCursor(4, 28);
   tft.println(line2);
   tft.setCursor(4, 48);
   tft.println(line3);
+}
+
+void paintDosNoWifi(const char* mac) {
+  paintDosScreen("No Wi-Fi", "home/office", mac);
+  tft.setCursor(2, 90);
+  tft.print("Allowlist MAC on");
+  tft.setCursor(2, 100);
+  tft.print("wifi-iot if needed");
+}
+
+void paintDosOnline(const char* detail) {
+  const char* ssid = "-";
+  if (WIFI_NETWORK_COUNT > 0 && preferredWifiIndex >= 0 &&
+      preferredWifiIndex < WIFI_NETWORK_COUNT) {
+    ssid = WIFI_NETWORKS[preferredWifiIndex].ssid;
+  }
+  String ip = WiFi.localIP().toString();
+  paintDosScreen(detail && detail[0] ? detail : "Online", ssid, WiFi.macAddress().c_str());
+  tft.setCursor(2, 90);
+  tft.print("IP . . . . : ");
+  tft.print(ip);
+}
+
+void paintMacAlert() {
+  // Classic Mac modal: white face, black border, title + two lines + OK affordance.
+  tft.fillScreen(ST77XX_BLACK);
+  const int x = 8;
+  const int y = 18;
+  const int w = tft.width() - 16;
+  const int h = 92;
+  tft.fillRect(x, y, w, h, ST77XX_WHITE);
+  tft.drawRect(x, y, w, h, ST77XX_BLACK);
+  tft.drawRect(x + 1, y + 1, w - 2, h - 2, ST77XX_BLACK);
+
+  // Title bar stripes
+  for (int ty = y + 3; ty < y + 12; ty += 2) {
+    tft.drawFastHLine(x + 4, ty, w - 8, ST77XX_BLACK);
+  }
+  tft.fillRect(x + (w / 2) - 28, y + 2, 56, 10, ST77XX_WHITE);
+  tft.setTextColor(ST77XX_BLACK);
+  tft.setTextSize(1);
+  tft.setCursor(x + (w / 2) - 22, y + 3);
+  tft.print("Alert");
+
+  tft.setCursor(x + 10, y + 28);
+  tft.print("Psst, Taco...");
+  tft.setCursor(x + 10, y + 44);
+  tft.print("Something was");
+  tft.setCursor(x + 10, y + 54);
+  tft.print("drawn to you.");
+
+  // Fake OK button
+  const int bx = x + w - 40;
+  const int by = y + h - 22;
+  tft.drawRect(bx, by, 30, 14, ST77XX_BLACK);
+  tft.setCursor(bx + 8, by + 3);
+  tft.print("OK");
+}
+
+void drawMacTitleBar(const char* title) {
+  const int panelW = tft.width();
+  tft.fillRect(0, 0, panelW, MAC_TITLE_H, ST77XX_WHITE);
+  tft.drawFastHLine(0, MAC_TITLE_H - 1, panelW, ST77XX_BLACK);
+  // Close box
+  tft.drawRect(2, 2, 8, 8, ST77XX_BLACK);
+  // Stripes
+  for (int y = 2; y < MAC_TITLE_H - 2; y += 2) {
+    tft.drawFastHLine(12, y, panelW - 14, ST77XX_BLACK);
+  }
+  // Title chip
+  const int tw = (int)strlen(title) * 6 + 8;
+  const int tx = (panelW - tw) / 2;
+  tft.fillRect(tx, 1, tw, MAC_TITLE_H - 3, ST77XX_WHITE);
+  tft.setTextColor(ST77XX_BLACK);
+  tft.setTextSize(1);
+  tft.setCursor(tx + 4, 3);
+  tft.print(title);
+}
+
+void formatDateTimeParts(const String& iso, char* dateOut, size_t dateLen, char* timeOut, size_t timeLen) {
+  // Expect mostly "2026-12-04T19:42:12.866Z" — show local-ish MM/DD and HH:MM.
+  dateOut[0] = '\0';
+  timeOut[0] = '\0';
+  if (iso.length() >= 10) {
+    // MM/DD from YYYY-MM-DD
+    snprintf(dateOut, dateLen, "%c%c/%c%c",
+             iso.charAt(5), iso.charAt(6), iso.charAt(8), iso.charAt(9));
+  } else {
+    snprintf(dateOut, dateLen, "--/--");
+  }
+  if (iso.length() >= 16) {
+    snprintf(timeOut, timeLen, "%c%c:%c%c",
+             iso.charAt(11), iso.charAt(12), iso.charAt(14), iso.charAt(15));
+  } else {
+    snprintf(timeOut, timeLen, "--:--");
+  }
+}
+
+void drawMacBottomBar(int index) {
+  const int panelW = tft.width();
+  const int panelH = tft.height();
+  const int y0 = panelH - MAC_BOTTOM_H;
+  tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_WHITE);
+  tft.drawFastHLine(0, y0, panelW, ST77XX_BLACK);
+
+  char dateBuf[8];
+  char timeBuf[8];
+  formatDateTimeParts(drawingUploaded[index], dateBuf, sizeof(dateBuf), timeBuf, sizeof(timeBuf));
+
+  String name = drawingNames[index];
+  if (name.isEmpty()) name = "untitled";
+  if (name.length() > 10) {
+    name = name.substring(0, 9) + ".";
+  }
+
+  tft.setTextColor(ST77XX_BLACK);
+  tft.setTextSize(1);
+  tft.setCursor(2, y0 + 3);
+  tft.printf("%s %s %s", dateBuf, timeBuf, name.c_str());
 }
 
 void setState(UiState s, const String& detail = "") {
@@ -108,11 +309,13 @@ void setState(UiState s, const String& detail = "") {
     case UiState::Boot:
       paintStatus("Taco Buddy", "Booting...");
       break;
-    case UiState::Connecting:
-      paintStatus("Connecting Wi-Fi", detail.c_str(), WiFi.macAddress().c_str());
+    case UiState::Connecting: {
+      const char* ssid = detail.length() ? detail.c_str() : "-";
+      paintDosScreen("Connecting", ssid, WiFi.macAddress().c_str());
       break;
+    }
     case UiState::Online:
-      paintStatus("Online", WiFi.localIP().toString().c_str(), detail.c_str());
+      paintDosOnline(detail.c_str());
       break;
     case UiState::NoDrawings:
       paintStatus("No drawings yet", "Send from Taco Paint", "Auto-sync every 30s");
@@ -121,7 +324,10 @@ void setState(UiState s, const String& detail = "") {
       paintStatus("Download failed", detail.c_str(), "Check DEVICE_TOKEN");
       break;
     case UiState::WifiLost:
-      paintStatus("No Wi-Fi yet", "Tried home & office", detail.c_str());
+      paintDosNoWifi(detail.c_str());
+      break;
+    case UiState::AlertNew:
+      paintMacAlert();
       break;
     case UiState::PowerOff:
       break;
@@ -137,8 +343,10 @@ void setBacklight(bool on) {
 void enterPowerOff() {
   displayOff = true;
   uiState = UiState::PowerOff;
+  alertUntilMs = 0;
   noInterrupts();
   encDelta = 0;
+  encQuadAcc = 0;
   interrupts();
   tft.fillScreen(ST77XX_BLACK);
   tft.enableDisplay(false);  // ST77XX_DISPOFF
@@ -156,18 +364,31 @@ void wakeFromPowerOff() {
   Serial.println("Display wake");
 }
 
-// --- Encoder (simple ISR quadrature) ---
+// --- Encoder: one mechanical detent → one drawing step ---
 void IRAM_ATTR onEncoder() {
   const uint8_t a = digitalRead(ENC_A) ? 1 : 0;
   const uint8_t b = digitalRead(ENC_B) ? 1 : 0;
   const uint8_t curr = (a << 1) | b;
   const uint8_t sum = (encPrev << 2) | curr;
+  int step = 0;
   if (sum == 0b0001 || sum == 0b0111 || sum == 0b1110 || sum == 0b1000) {
-    encDelta++;
+    step = 1;
   } else if (sum == 0b0010 || sum == 0b0100 || sum == 0b1101 || sum == 0b1011) {
-    encDelta--;
+    step = -1;
   }
   encPrev = curr;
+  if (step == 0) return;
+
+  encQuadAcc += step;
+  if (encQuadAcc >= ENC_STEPS_PER_DETENT || encQuadAcc <= -ENC_STEPS_PER_DETENT) {
+    const uint32_t now = millis();
+    // Debounce rapid chatter around the detent notch.
+    if ((now - encLastDetentMs) >= ENC_DETENT_DEBOUNCE_MS) {
+      encDelta += (encQuadAcc > 0) ? 1 : -1;
+      encLastDetentMs = now;
+    }
+    encQuadAcc = 0;
+  }
 }
 
 // Power button is polled in loop() — more reliable than ISR-only on EC11.
@@ -222,6 +443,8 @@ bool loadManifest() {
       drawingIds[drawingCount] = String(id);
       const char* name = v["name"];
       drawingNames[drawingCount] = name ? String(name) : String("");
+      const char* uploaded = v["uploaded"];
+      drawingUploaded[drawingCount] = uploaded ? String(uploaded) : String("");
       drawingCount++;
     }
   } else {
@@ -231,6 +454,7 @@ bool loadManifest() {
       if (drawingCount >= MAX_DRAWINGS) break;
       drawingIds[drawingCount] = String(v.as<const char*>());
       drawingNames[drawingCount] = "";
+      drawingUploaded[drawingCount] = "";
       drawingCount++;
     }
   }
@@ -248,6 +472,7 @@ bool saveManifest() {
     JsonObject o = items.add<JsonObject>();
     o["id"] = drawingIds[i];
     o["name"] = drawingNames[i];
+    o["uploaded"] = drawingUploaded[i];
   }
   File f = LittleFS.open(MANIFEST_PATH, "w");
   if (!f) {
@@ -258,22 +483,8 @@ bool saveManifest() {
   return true;
 }
 
-void drawCaption(int index) {
-  const int panelW = tft.width();
-  const int panelH = tft.height();
-  tft.fillRect(0, panelH - CAPTION_H, panelW, CAPTION_H, ST77XX_BLACK);
-  tft.setTextColor(ST77XX_WHITE);
-  tft.setTextSize(1);
-  tft.setCursor(2, panelH - CAPTION_H + 2);
-  String name = drawingNames[index];
-  if (name.isEmpty()) name = "untitled";
-  if (name.length() > 18) {
-    name = name.substring(0, 17) + ".";
-  }
-  tft.printf("%d/%d %s", index + 1, drawingCount, name.c_str());
-}
-
-// Render one drawing letterboxed into a full-width RGB565 view buffer (viewW × viewH).
+// Render one drawing into viewW×viewH (letterbox if needed). Pixel-aligned when
+// source is already 160×128 (or smaller and fits).
 bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
   const String path = pathForId(drawingIds[index]);
   File f = LittleFS.open(path, "r");
@@ -292,20 +503,19 @@ bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
     return false;
   }
 
-  // Black letterbox background
   const size_t pixels = (size_t)viewW * (size_t)viewH;
-  for (size_t i = 0; i < pixels; i++) frame[i] = 0x0000;
+  for (size_t i = 0; i < pixels; i++) frame[i] = 0xFFFF;  // white letterbox (Mac content)
 
-  const float sx = (float)viewW / (float)w;
-  const float sy = (float)viewH / (float)h;
-  const float scale = (sx < sy) ? sx : sy;
-  int dw = (int)(w * scale);
-  int dh = (int)(h * scale);
-  if (dw < 1) dw = 1;
-  if (dh < 1) dh = 1;
-  if (w <= viewW && h <= viewH) {
-    dw = w;
-    dh = h;
+  int dw = w;
+  int dh = h;
+  if (w > viewW || h > viewH) {
+    const float sx = (float)viewW / (float)w;
+    const float sy = (float)viewH / (float)h;
+    const float scale = (sx < sy) ? sx : sy;
+    dw = (int)(w * scale);
+    dh = (int)(h * scale);
+    if (dw < 1) dw = 1;
+    if (dh < 1) dh = 1;
   }
   const int x0 = (viewW - dw) / 2;
   const int y0 = (viewH - dh) / 2;
@@ -339,38 +549,36 @@ static int encoderPending() {
 }
 
 // Near-instant toilet-paper wipe along the long (landscape) axis.
-// dir > 0: paper feeds from the right; dir < 0: from the left.
-// Skips remaining frames if more encoder turns are already queued.
-void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir) {
+void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int destY) {
   if (encoderPending() != 0) {
-    tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
+    tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
     return;
   }
 
-  const int steps = 3;  // few large strips, no delays
+  const int steps = 3;
   for (int s = 1; s <= steps; s++) {
     if (encoderPending() != 0) break;
     const int show = (viewW * s) / steps;
     if (dir >= 0) {
       const int dstX = viewW - show;
-      if (dstX > 0) tft.fillRect(0, 0, dstX, viewH, ST77XX_BLACK);
+      if (dstX > 0) tft.fillRect(0, destY, dstX, viewH, ST77XX_WHITE);
       tft.startWrite();
       for (int y = 0; y < viewH; y++) {
-        tft.setAddrWindow(dstX, y, show, 1);
+        tft.setAddrWindow(dstX, destY + y, show, 1);
         tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
       }
       tft.endWrite();
     } else {
       tft.startWrite();
       for (int y = 0; y < viewH; y++) {
-        tft.setAddrWindow(0, y, show, 1);
+        tft.setAddrWindow(0, destY + y, show, 1);
         tft.writePixels((uint16_t*)(frame + (size_t)y * viewW), (uint32_t)show, true, false);
       }
       tft.endWrite();
-      if (show < viewW) tft.fillRect(show, 0, viewW - show, viewH, ST77XX_BLACK);
+      if (show < viewW) tft.fillRect(show, destY, viewW - show, viewH, ST77XX_WHITE);
     }
   }
-  tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
+  tft.drawRGBBitmap(0, destY, frame, viewW, viewH);
 }
 
 bool showDrawingAt(int index, int slideDir = 0) {
@@ -380,14 +588,13 @@ bool showDrawingAt(int index, int slideDir = 0) {
     return false;
   }
 
-  // Use live panel size after setRotation so wipe follows the long 160 axis.
   const int panelW = tft.width();
   const int panelH = tft.height();
   const int viewW = panelW;
-  const int viewH = panelH - CAPTION_H;
-  if (viewW < viewH) {
-    // Portrait would wipe the short side — refuse and log (config/rotation bug).
-    Serial.printf("TFT not landscape (%dx%d); check TFT_ROTATION\n", panelW, panelH);
+  const int viewH = panelH - MAC_TITLE_H - MAC_BOTTOM_H;
+  if (viewW < 1 || viewH < 1) {
+    Serial.println("Mac chrome leaves no image area");
+    return false;
   }
 
   uint16_t* frame = (uint16_t*)malloc((size_t)viewW * (size_t)viewH * sizeof(uint16_t));
@@ -401,18 +608,33 @@ bool showDrawingAt(int index, int slideDir = 0) {
     return false;
   }
 
+  // Outer black hairline so the Mac window reads against any content.
+  tft.fillScreen(ST77XX_BLACK);
+  drawMacTitleBar("Drawing");
+
   if (slideDir != 0) {
-    toiletPaperRoll(frame, viewW, viewH, slideDir);
+    toiletPaperRoll(frame, viewW, viewH, slideDir, MAC_TITLE_H);
   } else {
-    tft.drawRGBBitmap(0, 0, frame, viewW, viewH);
+    tft.drawRGBBitmap(0, MAC_TITLE_H, frame, viewW, viewH);
   }
   free(frame);
 
-  drawCaption(index);
+  drawMacBottomBar(index);
 
   uiState = UiState::Showing;
   currentIndex = index;
   return true;
+}
+
+void beginNewDrawingAlert(int index) {
+  if (displayOff) {
+    // Still jump to the new drawing when woken.
+    currentIndex = index;
+    return;
+  }
+  alertTargetIndex = index;
+  alertUntilMs = millis() + 2800;
+  setState(UiState::AlertNew);
 }
 
 void pruneOldestIfNeeded() {
@@ -422,6 +644,7 @@ void pruneOldestIfNeeded() {
     for (int i = 1; i < drawingCount; i++) {
       drawingIds[i - 1] = drawingIds[i];
       drawingNames[i - 1] = drawingNames[i];
+      drawingUploaded[i - 1] = drawingUploaded[i];
     }
     drawingCount--;
     if (currentIndex > 0) {
@@ -437,29 +660,69 @@ int indexOfDrawingId(const String& id) {
   return -1;
 }
 
-void upsertDrawing(const String& id, const String& name) {
+void upsertDrawing(const String& id, const String& name, const String& uploaded) {
   const int idx = indexOfDrawingId(id);
   if (idx >= 0) {
+    bool dirty = false;
     if (name.length() && drawingNames[idx] != name) {
       drawingNames[idx] = name;
-      saveManifest();
+      dirty = true;
     }
+    if (uploaded.length() && drawingUploaded[idx] != uploaded) {
+      drawingUploaded[idx] = uploaded;
+      dirty = true;
+    }
+    if (dirty) saveManifest();
     return;
   }
   if (drawingCount < MAX_DRAWINGS) {
     drawingIds[drawingCount] = id;
     drawingNames[drawingCount] = name;
+    drawingUploaded[drawingCount] = uploaded;
     drawingCount++;
   } else {
     LittleFS.remove(pathForId(drawingIds[0]));
     for (int i = 1; i < drawingCount; i++) {
       drawingIds[i - 1] = drawingIds[i];
       drawingNames[i - 1] = drawingNames[i];
+      drawingUploaded[i - 1] = drawingUploaded[i];
     }
     drawingIds[drawingCount - 1] = id;
     drawingNames[drawingCount - 1] = name;
+    drawingUploaded[drawingCount - 1] = uploaded;
   }
   saveManifest();
+}
+
+// Drop local drawings that are no longer on the server (e.g. after R2 wipe).
+void reconcileLocalWithRemote(JsonArray items) {
+  bool removed = false;
+  for (int i = drawingCount - 1; i >= 0; i--) {
+    bool found = false;
+    for (JsonVariant v : items) {
+      const char* id = v["id"];
+      if (id && drawingIds[i] == id) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      LittleFS.remove(pathForId(drawingIds[i]));
+      for (int j = i + 1; j < drawingCount; j++) {
+        drawingIds[j - 1] = drawingIds[j];
+        drawingNames[j - 1] = drawingNames[j];
+        drawingUploaded[j - 1] = drawingUploaded[j];
+      }
+      drawingCount--;
+      removed = true;
+    }
+  }
+  if (removed) {
+    if (currentIndex >= drawingCount) {
+      currentIndex = drawingCount > 0 ? drawingCount - 1 : 0;
+    }
+    saveManifest();
+  }
 }
 
 // --- Networking ---
@@ -514,7 +777,6 @@ bool ensureWifi() {
     return false;
   }
 
-  // Prefer the last network that worked, then walk the rest (home ↔ office).
   for (int offset = 0; offset < WIFI_NETWORK_COUNT; offset++) {
     const int idx = (preferredWifiIndex + offset) % WIFI_NETWORK_COUNT;
     if (tryWifiNetwork(WIFI_NETWORKS[idx])) {
@@ -691,9 +953,13 @@ bool syncDrawings() {
   }
 
   JsonArray items = doc["drawings"].as<JsonArray>();
+  reconcileLocalWithRemote(items);
+
   bool downloadedAny = false;
   bool downloadError = false;
   String lastError;
+  int newestNewIndex = -1;
+
   for (JsonVariant v : items) {
     const char* id = v["id"];
     if (!id) continue;
@@ -702,16 +968,23 @@ bool syncDrawings() {
     if (v["name"].is<const char*>()) {
       name = String(v["name"].as<const char*>());
     }
+    String uploaded = "";
+    if (v["uploaded"].is<const char*>()) {
+      uploaded = String(v["uploaded"].as<const char*>());
+    } else if (v["uploaded"].is<String>()) {
+      uploaded = v["uploaded"].as<String>();
+    }
+
     const String localPath = pathForId(sid);
     if (LittleFS.exists(localPath) && indexOfDrawingId(sid) >= 0) {
-      upsertDrawing(sid, name);
+      upsertDrawing(sid, name, uploaded);
       continue;
     }
     const String url = String(API_BASE_URL) + "/api/devices/" + DEVICE_ID + "/drawings/" + sid;
     Serial.print("Downloading ");
     Serial.println(sid);
-    if (!displayOff) {
-      paintStatus("Downloading...", sid.c_str(), name.c_str());
+    if (!displayOff && uiState != UiState::AlertNew) {
+      paintDosScreen("Downloading", sid.c_str(), name.c_str());
     }
     const HttpFileResult got = httpGetToFile(url, localPath);
     if (!got.ok) {
@@ -724,8 +997,9 @@ bool syncDrawings() {
       if (!displayOff) setState(UiState::DownloadFailed, lastError);
       continue;
     }
-    upsertDrawing(sid, name);
+    upsertDrawing(sid, name, uploaded);
     downloadedAny = true;
+    newestNewIndex = indexOfDrawingId(sid);
   }
 
   pruneOldestIfNeeded();
@@ -741,8 +1015,13 @@ bool syncDrawings() {
     else setState(UiState::NoDrawings);
     return !downloadError;
   }
-  if (downloadedAny || uiState != UiState::Showing || downloadError) {
-    showDrawingAt(drawingCount - 1);
+
+  if (downloadedAny && newestNewIndex >= 0) {
+    beginNewDrawingAlert(newestNewIndex);
+  } else if (uiState != UiState::Showing && uiState != UiState::AlertNew) {
+    showDrawingAt(currentIndex < drawingCount ? currentIndex : drawingCount - 1);
+  } else if (downloadError && uiState != UiState::AlertNew) {
+    // Keep showing current art; error already painted if needed.
   }
   return !downloadError;
 }
@@ -805,7 +1084,7 @@ void setup() {
            WIFI_NETWORK_COUNT > 0 ? WIFI_NETWORKS[preferredWifiIndex].ssid
                                   : "…");
   if (ensureWifi()) {
-    setState(UiState::Online, "Syncing...");
+    setState(UiState::Online, "Syncing");
     syncDrawings();
   }
 }
@@ -816,6 +1095,17 @@ void loop() {
   }
 
   pollPowerButton();
+
+  // Finish "Psst, Taco…" alert → show the new drawing.
+  if (!displayOff && uiState == UiState::AlertNew && alertUntilMs != 0 &&
+      (int32_t)(millis() - alertUntilMs) >= 0) {
+    alertUntilMs = 0;
+    const int idx = (alertTargetIndex >= 0 && alertTargetIndex < drawingCount)
+                        ? alertTargetIndex
+                        : (drawingCount - 1);
+    alertTargetIndex = -1;
+    showDrawingAt(idx);
+  }
 
   // Knob press = power toggle (not sync). While off, ignore encoder.
   if (btnPressed) {
@@ -830,34 +1120,41 @@ void loop() {
   }
 
   if (displayOff) {
-    // Drop any encoder noise while blanked.
+    noInterrupts();
+    encDelta = 0;
+    encQuadAcc = 0;
+    interrupts();
+  } else if (uiState == UiState::AlertNew) {
+    // Swallow encoder noise during the alert.
     noInterrupts();
     encDelta = 0;
     interrupts();
   } else {
-    // Drain the whole encoder queue so we stay responsive under fast twists.
+    // One detent = one drawing. Drain at most one step per loop tick so
+    // fast spins still advance one-by-one without skipping.
     int delta = 0;
     noInterrupts();
-    delta = encDelta;
-    encDelta = 0;
+    if (encDelta > 0) {
+      delta = 1;
+      encDelta--;
+    } else if (encDelta < 0) {
+      delta = -1;
+      encDelta++;
+    }
     interrupts();
     if (delta != 0 && drawingCount > 0) {
-      const int step = (delta > 0) ? 1 : -1;
-      const int moves = abs(delta);
-      int next = currentIndex;
-      for (int i = 0; i < moves; i++) {
-        next += step;
-        if (next < 0) next = drawingCount - 1;
-        if (next >= drawingCount) next = 0;
-      }
-      // Single detent → quick paper wipe; multi-detent → snap to final.
-      showDrawingAt(next, moves == 1 ? step : 0);
+      int next = currentIndex + delta;
+      if (next < 0) next = drawingCount - 1;
+      if (next >= drawingCount) next = 0;
+      showDrawingAt(next, delta);
     }
   }
 
-  // Timer sync only (still runs while blanked; does not paint)
+  // Timer sync only (still runs while blanked; does not paint over alert mid-frame)
   if (WiFi.status() == WL_CONNECTED && millis() - lastPollMs >= POLL_INTERVAL_MS) {
-    syncDrawings();
+    if (uiState != UiState::AlertNew) {
+      syncDrawings();
+    }
   }
 
   delay(displayOff ? 40 : 4);

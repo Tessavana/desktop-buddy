@@ -7,7 +7,7 @@
  */
 
 const CORS_HEADERS_BASE = {
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers":
     "Content-Type, Authorization, X-Device-Id, X-Drawing-Name",
 };
@@ -241,6 +241,23 @@ async function pruneOld(env, deviceId, keep) {
   );
 }
 
+/** Delete every rgb565 + preview for a device (gallery wipe). */
+async function wipeDeviceDrawings(env, deviceId) {
+  const prefix = devicePrefix(deviceId);
+  let deleted = 0;
+  let cursor;
+  do {
+    const listed = await env.DRAWINGS.list({ prefix, cursor, limit: 1000 });
+    const objects = listed.objects || [];
+    if (objects.length) {
+      await Promise.all(objects.map((o) => env.DRAWINGS.delete(o.key)));
+      deleted += objects.length;
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  return deleted;
+}
+
 async function getOrSynthesizePreview(env, deviceId, id) {
   const prefix = devicePrefix(deviceId);
   const pngKey = `${prefix}${id}.preview.png`;
@@ -381,13 +398,28 @@ export default {
       });
     }
 
-    // Device list (auth)
+    // Wipe all drawings for the device (auth). Used to clear legacy formats.
+    // DELETE /api/drawings  OR  DELETE /api/devices/:id/drawings
+    if (url.pathname === "/api/drawings" && request.method === "DELETE") {
+      const deviceId = env.DEVICE_ID;
+      if (!requireDevice(request, env, deviceId)) return unauthorized(env);
+      const deleted = await wipeDeviceDrawings(env, deviceId);
+      return json(env, { ok: true, deviceId, deleted });
+    }
+
+    // Device list (auth) + wipe (auth DELETE)
     const listMatch = url.pathname.match(/^\/api\/devices\/([^/]+)\/drawings\/?$/);
     if (listMatch && request.method === "GET") {
       const deviceId = decodeURIComponent(listMatch[1]);
       if (!requireDevice(request, env, deviceId)) return unauthorized(env);
       const drawings = await listDrawingsForDevice(env, deviceId);
       return json(env, { deviceId, drawings });
+    }
+    if (listMatch && request.method === "DELETE") {
+      const deviceId = decodeURIComponent(listMatch[1]);
+      if (!requireDevice(request, env, deviceId)) return unauthorized(env);
+      const deleted = await wipeDeviceDrawings(env, deviceId);
+      return json(env, { ok: true, deviceId, deleted });
     }
 
     // Device download (auth)

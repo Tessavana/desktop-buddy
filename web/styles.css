@@ -1,12 +1,10 @@
 :root {
-  --face: #c0c0c0;
-  --hilight: #ffffff;
-  --shadow: #808080;
-  --dkshadow: #000000;
-  --title: #000080;
-  --desktop: #c9a8b8;
-  --font: "MS Sans Serif", Tahoma, "Segoe UI", sans-serif;
-  --chrome-h: 7.5rem; /* brand + send + credit + gaps (approx) */
+  --mac-face: #ffffff;
+  --mac-ink: #000000;
+  --mac-desk: #ffffff;
+  --mac-chrome: #ffffff;
+  --font-ui: Chicago, Charcoal, Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --chrome-h: 7.75rem;
 }
 
 * {
@@ -18,13 +16,21 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.35), transparent 45%),
-    radial-gradient(ellipse at 90% 20%, rgba(80, 40, 60, 0.18), transparent 40%),
-    var(--desktop);
-  color: #000;
-  font-family: var(--font);
-  font-size: 11px;
+  color: var(--mac-ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  /* Classic Mac dithered desktop (50% gray checker) */
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25%),
+    linear-gradient(-45deg, #000 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #000 75%),
+    linear-gradient(-45deg, transparent 75%, #000 75%);
+  background-size: 2px 2px;
+  background-position: 0 0, 0 1px, 1px -1px, -1px 0;
+  image-rendering: pixelated;
 }
 
 body {
@@ -32,57 +38,149 @@ body {
   min-height: 100dvh;
 }
 
-.desktop {
+.mac-desktop {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 6px;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  gap: 8px;
+  padding: 0 0 12px;
   width: 100%;
-  max-width: none;
-  margin: 0;
 }
 
-.brand-bar {
+/* --- Menu bar --- */
+.mac-menubar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.85rem;
-  color: #3b2030;
-  font-size: 12px;
+  align-items: center;
+  gap: 14px;
+  height: 20px;
+  padding: 0 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
   flex: 0 0 auto;
-  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.brand-bar strong {
-  font-size: clamp(1.15rem, 3.5vw, 1.55rem);
-  letter-spacing: -0.02em;
-  color: #1a0f18;
+.apple-mark {
+  width: 12px;
+  height: 12px;
+  background: #000;
+  clip-path: polygon(
+    50% 0%,
+    68% 18%,
+    92% 22%,
+    72% 48%,
+    82% 82%,
+    50% 68%,
+    18% 82%,
+    28% 48%,
+    8% 22%,
+    32% 18%
+  );
+  flex: 0 0 auto;
 }
 
-.paint-shell,
-.library-window,
-.send-strip {
-  background: var(--face);
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  box-shadow:
-    inset -1px -1px 0 var(--shadow),
-    2px 2px 0 rgba(0, 0, 0, 0.18);
+.menu-item {
+  cursor: default;
+  user-select: none;
+}
+
+.menubar-spacer {
+  flex: 1;
+}
+
+.menubar-brand {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* --- Classic window chrome --- */
+.mac-window {
+  margin: 0 8px;
+  background: var(--mac-chrome);
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mac-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 3px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.mac-close {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #000;
+  background: #fff;
+  flex: 0 0 auto;
+  cursor: default;
+  appearance: none;
+}
+
+.mac-title-stripes {
+  flex: 1 1 0;
+  height: 11px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #000 0,
+    #000 1px,
+    #fff 1px,
+    #fff 2px
+  );
+  min-width: 12px;
+}
+
+.mac-title-text {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 1;
+}
+
+.mac-caption-btn {
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  margin-left: 2px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.paint-window {
+  flex: 0 0 auto;
 }
 
 .paint-shell {
-  /* First viewport: paint fills remaining space — no huge letterbox */
-  flex: 0 0 auto;
   height: calc(100dvh - var(--chrome-h));
   min-height: 260px;
   padding: 0;
   display: flex;
   overflow: hidden;
+  background: #c0c0c0;
+  border-bottom: 1px solid #000;
 }
 
 .jspaint-frame {
@@ -91,15 +189,16 @@ body {
   height: 100%;
   min-height: 0;
   border: 0;
-  background: var(--face);
+  background: #c0c0c0;
 }
 
-.send-strip {
+.mac-sendbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
+  background: #fff;
   flex: 0 0 auto;
 }
 
@@ -107,128 +206,84 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
 }
 
 .name-field input {
   min-width: 9rem;
   max-width: 14rem;
-  padding: 4px 6px;
-  border: 2px inset #fff;
+  padding: 3px 5px;
+  border: 1px solid #000;
   background: #fff;
   font: inherit;
-}
-
-.send-strip button {
-  min-height: 32px;
-  padding: 4px 12px;
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  background: var(--face);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.send-strip button:active {
-  border-top: 2px solid var(--dkshadow);
-  border-left: 2px solid var(--dkshadow);
-  border-right: 2px solid var(--hilight);
-  border-bottom: 2px solid var(--hilight);
-}
-
-.send-strip button.secondary {
   font-weight: 400;
 }
 
-#send {
-  background: #dce8f8;
+.mac-btn {
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #fff;
+}
+
+.mac-btn:active {
+  box-shadow: inset 1px 1px 0 #000;
+}
+
+.mac-btn-primary {
+  background: #fff;
+  outline: 2px solid #000;
+  outline-offset: 1px;
 }
 
 #status {
   flex: 1 1 10rem;
   margin: 0;
   min-height: 1.2em;
+  font-weight: 400;
 }
 
 #status.ok {
-  color: #006600;
+  color: #000;
 }
 
 #status.error {
-  color: #990000;
+  color: #000;
+  text-decoration: underline;
 }
 
 .credit {
-  margin: 0;
-  padding: 0 2px;
-  color: #3b2030;
+  margin: 0 10px;
+  padding: 0;
   font-size: 10px;
+  font-weight: 400;
   line-height: 1.35;
-  flex: 0 0 auto;
+  background: #fff;
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid #000;
+  padding: 2px 6px;
 }
 
 .credit a {
-  color: #1a0f18;
+  color: #000;
 }
 
 .library-window {
-  display: flex;
-  flex-direction: column;
   flex: 0 0 auto;
-}
-
-.title-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px;
-  background: linear-gradient(90deg, #000080, #1084d0);
-  color: #fff;
-  font-weight: 700;
-}
-
-.title-icon {
-  width: 14px;
-  height: 14px;
-  background:
-    linear-gradient(135deg, #fc0 40%, transparent 41%),
-    linear-gradient(#00a 0 0);
-  border: 1px solid #fff;
-  flex: 0 0 auto;
-}
-
-.title-text {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.caption-btn {
-  width: 18px;
-  height: 16px;
-  padding: 0;
-  border-top: 1px solid var(--hilight);
-  border-left: 1px solid var(--hilight);
-  border-right: 1px solid var(--dkshadow);
-  border-bottom: 1px solid var(--dkshadow);
-  background: var(--face);
-  color: #000;
-  font: inherit;
-  line-height: 1;
-  cursor: pointer;
 }
 
 .library-body {
   padding: 10px;
+  background: #fff;
 }
 
 .library-lede {
   margin: 0 0 8px;
-  color: #202020;
+  font-weight: 400;
 }
 
 .library-grid {
@@ -241,7 +296,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px;
+  padding: 4px;
   margin: 0;
   border: 1px solid transparent;
   background: transparent;
@@ -252,16 +307,18 @@ body {
 
 .library-card:hover,
 .library-card:focus-visible {
-  border-color: #000080;
+  border-color: #000;
   outline: none;
+  background: #000;
+  color: #fff;
 }
 
 .library-card img {
   width: 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 160 / 128;
   object-fit: contain;
   background: #fff;
-  border: 1px inset #808080;
+  border: 1px solid #000;
   image-rendering: pixelated;
 }
 
@@ -273,64 +330,72 @@ body {
 }
 
 .lib-date {
-  color: #404040;
   font-size: 10px;
+  font-weight: 400;
 }
 
 .library-empty,
 .library-status {
   margin: 8px 0 0;
+  font-weight: 400;
 }
 
 .hidden {
   display: none !important;
 }
 
-.preview-dialog {
-  border: 2px solid var(--dkshadow);
-  padding: 12px;
-  background: var(--face);
+.mac-dialog {
+  border: 1px solid #000;
+  padding: 0;
+  background: #fff;
   max-width: min(92vw, 520px);
+  box-shadow: 2px 2px 0 #000;
 }
 
-.preview-dialog img {
+.mac-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dialog-titlebar {
+  border-bottom: 1px solid #000;
+}
+
+.dialog-body {
+  padding: 12px;
+  text-align: center;
+}
+
+.mac-dialog img {
   display: block;
   max-width: 100%;
   height: auto;
   image-rendering: pixelated;
   background: #fff;
-  border: 1px inset #808080;
+  border: 1px solid #000;
+  margin: 0 auto;
 }
 
-.preview-dialog p {
+.mac-dialog p {
   margin: 8px 0;
-}
-
-.preview-dialog button {
-  min-height: 28px;
-  padding: 4px 14px;
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  background: var(--face);
-  font: inherit;
-  cursor: pointer;
+  font-weight: 400;
 }
 
 @media (max-width: 640px) {
   :root {
-    --chrome-h: 9.25rem;
+    --chrome-h: 9.5rem;
   }
 
-  .desktop {
-    padding: 4px;
-    gap: 5px;
+  .mac-window {
+    margin: 0 4px;
   }
 
   .paint-shell {
     height: calc(100dvh - var(--chrome-h));
     min-height: 220px;
+  }
+
+  .menu-item:nth-child(n + 4) {
+    display: none;
   }
 
   .name-field {
@@ -343,7 +408,7 @@ body {
     max-width: none;
   }
 
-  .send-strip button {
+  .mac-btn {
     flex: 1 1 auto;
     min-height: 36px;
   }
