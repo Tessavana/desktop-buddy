@@ -1,38 +1,67 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Project Pages lives at /drawn-to-taco/ — set <base> before other relative URLs.
+    (function () {
+      var path = location.pathname || "";
+      if (path === "/drawn-to-taco" || path.indexOf("/drawn-to-taco/") === 0) {
+        document.write('<base href="/drawn-to-taco/" />');
+      }
+    })();
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Taco's Paint — Desktop Buddy</title>
+  <title>Drawn to Taco</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="desktop">
-    <header class="brand-bar">
-      <strong>Taco's Paint</strong>
-      <span>Draw · send to the office</span>
+  <div class="mac-desktop">
+    <header class="mac-menubar" role="menubar" aria-label="Classic menu bar">
+      <span class="apple-mark" aria-hidden="true"></span>
+      <span class="menu-item">File</span>
+      <span class="menu-item">Edit</span>
+      <span class="menu-item">View</span>
+      <span class="menu-item">Special</span>
+      <span class="menubar-spacer"></span>
+      <strong class="menubar-brand">Drawn to Taco</strong>
     </header>
 
-    <div class="paint-shell" role="application" aria-label="Taco's Paint">
-      <iframe
-        id="jspaint"
-        class="jspaint-frame"
-        title="JS Paint — classic MS Paint"
-        src="jspaint/index.html"
-        allow="clipboard-read; clipboard-write"
-        tabindex="0"
-      ></iframe>
-    </div>
-
-    <div class="send-strip">
-      <label class="name-field">
-        <span>Name</span>
-        <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
-      </label>
-      <button id="undoBtn" type="button" class="secondary">Undo</button>
-      <button id="clearCanvas" type="button" class="secondary">Reset drawing</button>
-      <button id="send" type="button">Send to Taco</button>
-      <p id="status" role="status"></p>
+    <div class="mac-window paint-window" role="application" aria-label="Drawn to Taco">
+      <div class="mac-titlebar">
+        <button type="button" class="mac-close" id="closeHint" title="Close" aria-label="Close box"></button>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <div class="mac-title-text">Drawn to Taco</div>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+      </div>
+      <div class="bezel-stage" aria-hidden="false">
+        <div class="bezel-frame" title="Physical bezel ~33.4 × 25.90 mm">
+          <div class="paint-shell">
+            <iframe
+              id="jspaint"
+              class="jspaint-frame"
+              title="Paint"
+              src="jspaint/index.html"
+              allow="clipboard-read; clipboard-write"
+              tabindex="0"
+            ></iframe>
+          </div>
+        </div>
+        <p class="bezel-caption">160×128 buddy pixels · shown ~3× · bezel ~33.4 × 25.90 mm</p>
+      </div>
+      <div class="mac-sendbar">
+        <label class="name-field">
+          <span>Name</span>
+          <input id="drawerName" type="text" maxlength="40" placeholder="Your name" autocomplete="nickname" />
+          <img id="namePortrait" class="name-portrait hidden" alt="" width="28" height="28" />
+        </label>
+        <button id="portraitsBtn" type="button" class="mac-btn">Portraits</button>
+        <button id="stickersBtn" type="button" class="mac-btn">Taco stickers</button>
+        <button id="undoBtn" type="button" class="mac-btn">Undo</button>
+        <button id="clearCanvas" type="button" class="mac-btn">Reset</button>
+        <button id="send" type="button" class="mac-btn mac-btn-primary">Send to Taco</button>
+        <p id="status" role="status"></p>
+      </div>
     </div>
 
     <p class="credit">
@@ -40,17 +69,19 @@
       <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
       by Isaiah Odhner
       (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Send scales to <strong>160×128</strong> for the buddy.
+      Thick strokes · buddy ST7735 <strong>160×128</strong>.
     </p>
 
-    <section class="library-window" aria-labelledby="libraryTitle">
-      <div class="title-bar">
-        <span class="title-icon" aria-hidden="true"></span>
-        <div class="title-text" id="libraryTitle">Taco's gallery — everything created</div>
-        <button type="button" id="refreshLibrary" class="caption-btn refresh-btn" title="Refresh">↻</button>
+    <section class="mac-window library-window" aria-labelledby="libraryTitle">
+      <div class="mac-titlebar">
+        <span class="mac-close" aria-hidden="true"></span>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <div class="mac-title-text" id="libraryTitle">Drawn to Taco — gallery</div>
+        <div class="mac-title-stripes" aria-hidden="true"></div>
+        <button type="button" id="refreshLibrary" class="mac-caption-btn" title="Refresh">↻</button>
       </div>
       <div class="library-body">
-        <p class="library-lede">Newest drawings first. Tap a picture to open it larger.</p>
+        <p class="library-lede">Newest first. Click a picture to open it larger.</p>
         <div id="libraryGrid" class="library-grid"></div>
         <p id="libraryEmpty" class="library-empty hidden">No drawings yet — be the first!</p>
         <p id="libraryStatus" class="library-status" role="status"></p>
@@ -58,12 +89,47 @@
     </section>
   </div>
 
-  <dialog id="previewDialog" class="preview-dialog">
+  <dialog id="previewDialog" class="mac-dialog">
     <form method="dialog">
-      <img id="previewImg" alt="" />
-      <p id="previewCaption"></p>
-      <button value="close">Close</button>
+      <div class="mac-titlebar dialog-titlebar">
+        <span class="mac-close" aria-hidden="true"></span>
+        <div class="mac-title-text">Drawn to Taco</div>
+      </div>
+      <div class="dialog-body">
+        <div class="bezel-preview">
+          <img id="previewImg" alt="" />
+        </div>
+        <p id="previewCaption"></p>
+        <button value="close" class="mac-btn">OK</button>
+      </div>
     </form>
+  </dialog>
+
+  <dialog id="portraitsDialog" class="mac-dialog pack-dialog">
+    <div class="mac-titlebar dialog-titlebar">
+      <button type="button" class="mac-close" id="portraitsClose" aria-label="Close"></button>
+      <div class="mac-title-text">Portraits</div>
+    </div>
+    <div class="dialog-body pack-body">
+      <p class="pack-lede">Stamp a colleague on the 160×128 canvas.</p>
+      <div id="portraitsGrid" class="pack-grid"></div>
+      <button type="button" class="mac-btn" id="portraitsDone">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="stickersDialog" class="mac-dialog pack-dialog">
+    <div class="mac-titlebar dialog-titlebar">
+      <button type="button" class="mac-close" id="stickersClose" aria-label="Close"></button>
+      <div class="mac-title-text">Taco stickers</div>
+    </div>
+    <div class="dialog-body pack-body">
+      <p class="pack-lede">Coffee, taco, office icons + design set.</p>
+      <div id="stickersGrid" class="pack-grid"></div>
+      <div class="pack-actions">
+        <button type="button" class="mac-btn" id="clearStickersBtn">Clear stickers</button>
+        <button type="button" class="mac-btn" id="stickersDone">Done</button>
+      </div>
+    </div>
   </dialog>
 
   <script src="config.js"></script>

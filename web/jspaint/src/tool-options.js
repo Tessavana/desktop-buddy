@@ -262,8 +262,9 @@ const $ChooseShapeStyle = () => {
 const $choose_brush = $Choose(
 	(() => {
 		const brush_shapes = ["circle", "square", "reverse_diagonal", "diagonal"];
-		const circular_brush_sizes = [7, 4, 1];
-		const brush_sizes = [8, 5, 2];
+		// Larger sizes first so TFT-bound drawings stay readable.
+		const circular_brush_sizes = [16, 12, 7];
+		const brush_sizes = [16, 12, 8];
 		const things = [];
 		brush_shapes.forEach((brush_shape) => {
 			const sizes = brush_shape === "circle" ? circular_brush_sizes : brush_sizes;
@@ -277,14 +278,14 @@ const $choose_brush = $Choose(
 		return things;
 	})(),
 	(o, is_chosen, reuse_canvas) => {
-		const cb_canvas = reuse_canvas(10, 10);
+		const cb_canvas = reuse_canvas(18, 18);
 		const style = getComputedStyle(cb_canvas);
 
 		const shape = o.shape;
 		const size = o.size;
 		const color = is_chosen ? style.getPropertyValue("--HilightText") : style.getPropertyValue("--WindowText");
 
-		stamp_brush_canvas(cb_canvas.ctx, 5, 5, shape, size);
+		stamp_brush_canvas(cb_canvas.ctx, 9, 9, shape, Math.min(size, 16));
 		replace_colors_with_swatch(cb_canvas.ctx, color);
 
 		return cb_canvas;
@@ -295,13 +296,13 @@ const $choose_brush = $Choose(
 ).addClass("choose-brush");
 
 const $choose_eraser_size = $Choose(
-	[4, 6, 8, 10],
+	[8, 12, 16, 20],
 	(size, is_chosen, reuse_canvas) => {
-		const ce_canvas = reuse_canvas(39, 16);
+		const ce_canvas = reuse_canvas(39, 20);
 
 		const style = getComputedStyle(ce_canvas);
 		ce_canvas.ctx.fillStyle = is_chosen ? style.getPropertyValue("--HilightText") : style.getPropertyValue("--WindowText");
-		render_brush(ce_canvas.ctx, "square", size);
+		render_brush(ce_canvas.ctx, "square", Math.min(size, 16));
 
 		return ce_canvas;
 	},
@@ -312,9 +313,9 @@ const $choose_eraser_size = $Choose(
 ).addClass("choose-eraser");
 
 const $choose_stroke_size = $Choose(
-	[1, 2, 3, 4, 5],
+	[3, 4, 5, 7, 9],
 	(size, is_chosen, reuse_canvas) => {
-		const w = 39, h = 12, b = 5;
+		const w = 39, h = 14, b = 5;
 		const cs_canvas = reuse_canvas(w, h);
 		const center_y = (h - size) / 2;
 		const style = getComputedStyle(cs_canvas);
@@ -362,7 +363,7 @@ $choose_magnification.on("update", () => {
 		.css({ position: "absolute", bottom: "-2px", left: 0, opacity: 0, height: 2, overflow: "hidden" });
 });
 
-const airbrush_sizes = [9, 16, 24];
+const airbrush_sizes = [16, 24, 36];
 const $choose_airbrush_size = $Choose(
 	airbrush_sizes,
 	(size, is_chosen, reuse_canvas) => {

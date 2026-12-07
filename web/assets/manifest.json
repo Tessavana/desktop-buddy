@@ -1,0 +1,490 @@
+{
+  "portraits": [
+    {
+      "name": "Jeroen",
+      "slug": "jeroen",
+      "file": "assets/portraits/jeroen.png",
+      "picker": "assets/portraits/jeroen@2x.png"
+    },
+    {
+      "name": "Daphne",
+      "slug": "daphne",
+      "file": "assets/portraits/daphne.png",
+      "picker": "assets/portraits/daphne@2x.png"
+    },
+    {
+      "name": "Ronald",
+      "slug": "ronald",
+      "file": "assets/portraits/ronald.png",
+      "picker": "assets/portraits/ronald@2x.png"
+    },
+    {
+      "name": "Taco",
+      "slug": "taco",
+      "file": "assets/portraits/taco.png",
+      "picker": "assets/portraits/taco@2x.png"
+    },
+    {
+      "name": "Robert",
+      "slug": "robert",
+      "file": "assets/portraits/robert.png",
+      "picker": "assets/portraits/robert@2x.png"
+    },
+    {
+      "name": "Gabriel",
+      "slug": "gabriel",
+      "file": "assets/portraits/gabriel.png",
+      "picker": "assets/portraits/gabriel@2x.png"
+    },
+    {
+      "name": "Silvy",
+      "slug": "silvy",
+      "file": "assets/portraits/silvy.png",
+      "picker": "assets/portraits/silvy@2x.png"
+    },
+    {
+      "name": "Sophie",
+      "slug": "sophie",
+      "file": "assets/portraits/sophie.png",
+      "picker": "assets/portraits/sophie@2x.png"
+    },
+    {
+      "name": "Rodolfo",
+      "slug": "rodolfo",
+      "file": "assets/portraits/rodolfo.png",
+      "picker": "assets/portraits/rodolfo@2x.png"
+    },
+    {
+      "name": "Joris",
+      "slug": "joris",
+      "file": "assets/portraits/joris.png",
+      "picker": "assets/portraits/joris@2x.png"
+    },
+    {
+      "name": "Randy",
+      "slug": "randy",
+      "file": "assets/portraits/randy.png",
+      "picker": "assets/portraits/randy@2x.png"
+    },
+    {
+      "name": "Elisabet",
+      "slug": "elisabet",
+      "file": "assets/portraits/elisabet.png",
+      "picker": "assets/portraits/elisabet@2x.png"
+    },
+    {
+      "name": "Sanne",
+      "slug": "sanne",
+      "file": "assets/portraits/sanne.png",
+      "picker": "assets/portraits/sanne@2x.png"
+    },
+    {
+      "name": "Baptiste",
+      "slug": "baptiste",
+      "file": "assets/portraits/baptiste.png",
+      "picker": "assets/portraits/baptiste@2x.png"
+    },
+    {
+      "name": "Remy",
+      "slug": "remy",
+      "file": "assets/portraits/remy.png",
+      "picker": "assets/portraits/remy@2x.png"
+    },
+    {
+      "name": "Teun",
+      "slug": "teun",
+      "file": "assets/portraits/teun.png",
+      "picker": "assets/portraits/teun@2x.png"
+    },
+    {
+      "name": "Julia",
+      "slug": "julia",
+      "file": "assets/portraits/julia.png",
+      "picker": "assets/portraits/julia@2x.png"
+    },
+    {
+      "name": "Sander",
+      "slug": "sander",
+      "file": "assets/portraits/sander.png",
+      "picker": "assets/portraits/sander@2x.png"
+    },
+    {
+      "name": "Ryan",
+      "slug": "ryan",
+      "file": "assets/portraits/ryan.png",
+      "picker": "assets/portraits/ryan@2x.png"
+    },
+    {
+      "name": "Bino",
+      "slug": "bino",
+      "file": "assets/portraits/bino.png",
+      "picker": "assets/portraits/bino@2x.png"
+    },
+    {
+      "name": "Frank",
+      "slug": "frank",
+      "file": "assets/portraits/frank.png",
+      "picker": "assets/portraits/frank@2x.png"
+    },
+    {
+      "name": "Debora",
+      "slug": "debora",
+      "file": "assets/portraits/debora.png",
+      "picker": "assets/portraits/debora@2x.png"
+    },
+    {
+      "name": "Korine",
+      "slug": "korine",
+      "file": "assets/portraits/korine.png",
+      "picker": "assets/portraits/korine@2x.png"
+    },
+    {
+      "name": "Sitore",
+      "slug": "sitore",
+      "file": "assets/portraits/sitore.png",
+      "picker": "assets/portraits/sitore@2x.png"
+    },
+    {
+      "name": "Sandra",
+      "slug": "sandra",
+      "file": "assets/portraits/sandra.png",
+      "picker": "assets/portraits/sandra@2x.png"
+    },
+    {
+      "name": "Tessa",
+      "slug": "tessa",
+      "file": "assets/portraits/tessa.png",
+      "picker": "assets/portraits/tessa@2x.png"
+    },
+    {
+      "name": "Erik",
+      "slug": "erik",
+      "file": "assets/portraits/erik.png",
+      "picker": "assets/portraits/erik@2x.png"
+    },
+    {
+      "name": "Maur",
+      "slug": "maur",
+      "file": "assets/portraits/maur.png",
+      "picker": "assets/portraits/maur@2x.png"
+    },
+    {
+      "name": "Nicolas",
+      "slug": "nicolas",
+      "file": "assets/portraits/nicolas.png",
+      "picker": "assets/portraits/nicolas@2x.png"
+    },
+    {
+      "name": "Gerbrand",
+      "slug": "gerbrand",
+      "file": "assets/portraits/gerbrand.png",
+      "picker": "assets/portraits/gerbrand@2x.png"
+    },
+    {
+      "name": "Andr\u00e9",
+      "slug": "andre",
+      "file": "assets/portraits/andre.png",
+      "picker": "assets/portraits/andre@2x.png"
+    },
+    {
+      "name": "Lennie",
+      "slug": "lennie",
+      "file": "assets/portraits/lennie.png",
+      "picker": "assets/portraits/lennie@2x.png"
+    },
+    {
+      "name": "Glenda",
+      "slug": "glenda",
+      "file": "assets/portraits/glenda.png",
+      "picker": "assets/portraits/glenda@2x.png"
+    },
+    {
+      "name": "Riti",
+      "slug": "riti",
+      "file": "assets/portraits/riti.png",
+      "picker": "assets/portraits/riti@2x.png"
+    },
+    {
+      "name": "Stephen-Ed",
+      "slug": "stephen-ed",
+      "file": "assets/portraits/stephen-ed.png",
+      "picker": "assets/portraits/stephen-ed@2x.png"
+    },
+    {
+      "name": "Eric",
+      "slug": "eric",
+      "file": "assets/portraits/eric.png",
+      "picker": "assets/portraits/eric@2x.png"
+    },
+    {
+      "name": "Alicia",
+      "slug": "alicia",
+      "file": "assets/portraits/alicia.png",
+      "picker": "assets/portraits/alicia@2x.png"
+    },
+    {
+      "name": "Jan-Geert",
+      "slug": "jan-geert",
+      "file": "assets/portraits/jan-geert.png",
+      "picker": "assets/portraits/jan-geert@2x.png"
+    },
+    {
+      "name": "Manuel",
+      "slug": "manuel",
+      "file": "assets/portraits/manuel.png",
+      "picker": "assets/portraits/manuel@2x.png"
+    },
+    {
+      "name": "Isabelle",
+      "slug": "isabelle",
+      "file": "assets/portraits/isabelle.png",
+      "picker": "assets/portraits/isabelle@2x.png"
+    },
+    {
+      "name": "Marine",
+      "slug": "marine",
+      "file": "assets/portraits/marine.png",
+      "picker": "assets/portraits/marine@2x.png"
+    },
+    {
+      "name": "Willemijn",
+      "slug": "willemijn",
+      "file": "assets/portraits/willemijn.png",
+      "picker": "assets/portraits/willemijn@2x.png"
+    },
+    {
+      "name": "Malena",
+      "slug": "malena",
+      "file": "assets/portraits/malena.png",
+      "picker": "assets/portraits/malena@2x.png"
+    },
+    {
+      "name": "Srushti",
+      "slug": "srushti",
+      "file": "assets/portraits/srushti.png",
+      "picker": "assets/portraits/srushti@2x.png"
+    }
+  ],
+  "stickers": [
+    {
+      "name": "Coffee",
+      "slug": "coffee",
+      "file": "assets/stickers/coffee.png",
+      "picker": "assets/stickers/coffee@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Coffee?",
+      "slug": "coffee-q",
+      "file": "assets/stickers/coffee-q.png",
+      "picker": "assets/stickers/coffee-q@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Heart",
+      "slug": "heart",
+      "file": "assets/stickers/heart.png",
+      "picker": "assets/stickers/heart@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Thanks Taco",
+      "slug": "thanks-taco",
+      "file": "assets/stickers/thanks-taco.png",
+      "picker": "assets/stickers/thanks-taco@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Ping Pong",
+      "slug": "ping-pong",
+      "file": "assets/stickers/ping-pong.png",
+      "picker": "assets/stickers/ping-pong@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Note",
+      "slug": "note",
+      "file": "assets/stickers/note.png",
+      "picker": "assets/stickers/note@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Taco",
+      "slug": "taco",
+      "file": "assets/stickers/taco.png",
+      "picker": "assets/stickers/taco@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Computer",
+      "slug": "computer",
+      "file": "assets/stickers/computer.png",
+      "picker": "assets/stickers/computer@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Lunch",
+      "slug": "lunch",
+      "file": "assets/stickers/lunch.png",
+      "picker": "assets/stickers/lunch@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Table Football",
+      "slug": "table-football",
+      "file": "assets/stickers/table-football.png",
+      "picker": "assets/stickers/table-football@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Sketchbook",
+      "slug": "sketchbook",
+      "file": "assets/stickers/sketchbook.png",
+      "picker": "assets/stickers/sketchbook@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Plant",
+      "slug": "plant",
+      "file": "assets/stickers/plant.png",
+      "picker": "assets/stickers/plant@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Christmas Tree",
+      "slug": "christmas-tree",
+      "file": "assets/stickers/christmas-tree.png",
+      "picker": "assets/stickers/christmas-tree@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Office",
+      "slug": "office",
+      "file": "assets/stickers/office.png",
+      "picker": "assets/stickers/office@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "AH Walk",
+      "slug": "ah-walk",
+      "file": "assets/stickers/ah-walk.png",
+      "picker": "assets/stickers/ah-walk@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Pinterest",
+      "slug": "pinterest",
+      "file": "assets/stickers/pinterest.png",
+      "picker": "assets/stickers/pinterest@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Rhino",
+      "slug": "rhino",
+      "file": "assets/stickers/rhino.png",
+      "picker": "assets/stickers/rhino@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "CAD",
+      "slug": "cad",
+      "file": "assets/stickers/cad.png",
+      "picker": "assets/stickers/cad@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Design",
+      "slug": "design",
+      "file": "assets/stickers/design.png",
+      "picker": "assets/stickers/design@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "Star",
+      "slug": "star",
+      "file": "assets/stickers/star.png",
+      "picker": "assets/stickers/star@2x.png",
+      "pack": "taco"
+    },
+    {
+      "name": "3D Printer",
+      "slug": "3d-printer",
+      "file": "assets/stickers/3d-printer.png",
+      "picker": "assets/stickers/3d-printer@2x.png",
+      "pack": "design"
+    },
+    {
+      "name": "Prototyping",
+      "slug": "prototyping",
+      "file": "assets/stickers/prototyping.png",
+      "picker": "assets/stickers/prototyping@2x.png",
+      "pack": "design"
+    },
+    {
+      "name": "Sketching",
+      "slug": "sketching",
+      "file": "assets/stickers/sketching.png",
+      "picker": "assets/stickers/sketching@2x.png",
+      "pack": "design"
+    },
+    {
+      "name": "Materials",
+      "slug": "materials",
+      "file": "assets/stickers/materials.png",
+      "picker": "assets/stickers/materials@2x.png",
+      "pack": "design"
+    }
+  ],
+  "nameToSlug": {
+    "jeroen": "jeroen",
+    "daphne": "daphne",
+    "ronald": "ronald",
+    "taco": "taco",
+    "robert": "robert",
+    "gabriel": "gabriel",
+    "silvy": "silvy",
+    "sophie": "sophie",
+    "rodolfo": "rodolfo",
+    "joris": "joris",
+    "randy": "randy",
+    "elisabet": "elisabet",
+    "sanne": "sanne",
+    "baptiste": "baptiste",
+    "remy": "remy",
+    "teun": "teun",
+    "julia": "julia",
+    "sander": "sander",
+    "ryan": "ryan",
+    "bino": "bino",
+    "frank": "frank",
+    "debora": "debora",
+    "korine": "korine",
+    "sitore": "sitore",
+    "sandra": "sandra",
+    "tessa": "tessa",
+    "erik": "erik",
+    "maur": "maur",
+    "nicolas": "nicolas",
+    "gerbrand": "gerbrand",
+    "andr\u00e9": "andre",
+    "andre": "andre",
+    "lennie": "lennie",
+    "glenda": "glenda",
+    "riti": "riti",
+    "stephen-ed": "stephen-ed",
+    "eric": "eric",
+    "alicia": "alicia",
+    "jan-geert": "jan-geert",
+    "manuel": "manuel",
+    "isabelle": "isabelle",
+    "marine": "marine",
+    "willemijn": "willemijn",
+    "malena": "malena",
+    "srushti": "srushti",
+    "jan geert": "jan-geert",
+    "jangeert": "jan-geert",
+    "stephen ed": "stephen-ed",
+    "stephened": "stephen-ed",
+    "elizabeth": "elisabet"
+  }
+}

@@ -1,12 +1,15 @@
 :root {
-  --face: #c0c0c0;
-  --hilight: #ffffff;
-  --shadow: #808080;
-  --dkshadow: #000000;
-  --title: #000080;
-  --desktop: #c9a8b8;
-  --font: "MS Sans Serif", Tahoma, "Segoe UI", sans-serif;
-  --chrome-h: 7.5rem; /* brand + send + credit + gaps (approx) */
+  --mac-face: #ffffff;
+  --mac-ink: #000000;
+  --mac-desk: #ffffff;
+  --mac-chrome: #ffffff;
+  --accenture-purple: #a100ff;
+  /* Physical bezel opening (CAD): 33.40 × 25.90 mm */
+  --bezel-aspect: 33.4 / 25.9;
+  --font-ui: Chicago, Charcoal, Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Compact paint stage: ~3× 160×128 canvas + toolbox, not full browser width */
+  --paint-stage-w: 560px;
+  --paint-stage-h: 460px;
 }
 
 * {
@@ -18,13 +21,21 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.35), transparent 45%),
-    radial-gradient(ellipse at 90% 20%, rgba(80, 40, 60, 0.18), transparent 40%),
-    var(--desktop);
-  color: #000;
-  font-family: var(--font);
-  font-size: 11px;
+  color: var(--mac-ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  /* Classic Mac dithered desktop (50% gray checker) */
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25%),
+    linear-gradient(-45deg, #000 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #000 75%),
+    linear-gradient(-45deg, transparent 75%, #000 75%);
+  background-size: 2px 2px;
+  background-position: 0 0, 0 1px, 1px -1px, -1px 0;
+  image-rendering: pixelated;
 }
 
 body {
@@ -32,57 +43,188 @@ body {
   min-height: 100dvh;
 }
 
-.desktop {
+.mac-desktop {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 6px;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  gap: 8px;
+  padding: 0 0 12px;
   width: 100%;
-  max-width: none;
-  margin: 0;
 }
 
-.brand-bar {
+/* --- Menu bar --- */
+.mac-menubar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.85rem;
-  color: #3b2030;
-  font-size: 12px;
+  align-items: center;
+  gap: 14px;
+  height: 20px;
+  padding: 0 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
   flex: 0 0 auto;
-  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.brand-bar strong {
-  font-size: clamp(1.15rem, 3.5vw, 1.55rem);
-  letter-spacing: -0.02em;
-  color: #1a0f18;
+.apple-mark {
+  width: 12px;
+  height: 12px;
+  background: #000;
+  clip-path: polygon(
+    50% 0%,
+    68% 18%,
+    92% 22%,
+    72% 48%,
+    82% 82%,
+    50% 68%,
+    18% 82%,
+    28% 48%,
+    8% 22%,
+    32% 18%
+  );
+  flex: 0 0 auto;
 }
 
-.paint-shell,
-.library-window,
-.send-strip {
-  background: var(--face);
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  box-shadow:
-    inset -1px -1px 0 var(--shadow),
-    2px 2px 0 rgba(0, 0, 0, 0.18);
+.menu-item {
+  cursor: default;
+  user-select: none;
+}
+
+.menubar-spacer {
+  flex: 1;
+}
+
+.menubar-brand {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* --- Classic window chrome --- */
+.mac-window {
+  margin: 0 8px;
+  background: var(--mac-chrome);
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mac-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 3px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.mac-close {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #000;
+  background: #fff;
+  flex: 0 0 auto;
+  cursor: default;
+  appearance: none;
+}
+
+.mac-title-stripes {
+  flex: 1 1 0;
+  height: 11px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #000 0,
+    #000 1px,
+    #fff 1px,
+    #fff 2px
+  );
+  min-width: 12px;
+}
+
+.mac-title-text {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 1;
+}
+
+.mac-caption-btn {
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  margin-left: 2px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.paint-window {
+  flex: 0 0 auto;
+  width: min(var(--paint-stage-w), calc(100vw - 16px));
+  max-width: var(--paint-stage-w);
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
+}
+
+.bezel-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+
+.bezel-frame {
+  /* Modest on-screen preview (~3× 160×128 + Paint chrome), not full-bleed */
+  width: 100%;
+  height: var(--paint-stage-h);
+  max-height: min(var(--paint-stage-h), 70dvh);
+  border: 2px solid #000;
+  background: #c0c0c0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #fff;
+  image-rendering: pixelated;
+}
+
+.bezel-caption {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 400;
+  background: #fff;
+  padding: 0 4px;
 }
 
 .paint-shell {
-  /* First viewport: paint fills remaining space — no huge letterbox */
-  flex: 0 0 auto;
-  height: calc(100dvh - var(--chrome-h));
-  min-height: 260px;
+  width: 100%;
+  height: 100%;
   padding: 0;
   display: flex;
+  align-items: stretch;
+  justify-content: center;
   overflow: hidden;
+  background: #c0c0c0;
 }
 
 .jspaint-frame {
@@ -91,15 +233,16 @@ body {
   height: 100%;
   min-height: 0;
   border: 0;
-  background: var(--face);
+  background: #c0c0c0;
 }
 
-.send-strip {
+.mac-sendbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
+  background: #fff;
   flex: 0 0 auto;
 }
 
@@ -107,133 +250,169 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
 }
 
 .name-field input {
   min-width: 9rem;
   max-width: 14rem;
-  padding: 4px 6px;
-  border: 2px inset #fff;
+  padding: 3px 5px;
+  border: 1px solid #000;
   background: #fff;
   font: inherit;
-}
-
-.send-strip button {
-  min-height: 32px;
-  padding: 4px 12px;
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  background: var(--face);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.send-strip button:active {
-  border-top: 2px solid var(--dkshadow);
-  border-left: 2px solid var(--dkshadow);
-  border-right: 2px solid var(--hilight);
-  border-bottom: 2px solid var(--hilight);
-}
-
-.send-strip button.secondary {
   font-weight: 400;
 }
 
-#send {
-  background: #dce8f8;
+.name-portrait {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  border: 1px solid #000;
+  background: #fff;
+  object-fit: contain;
+}
+
+.pack-dialog {
+  max-width: min(92vw, 420px);
+  width: 100%;
+}
+
+.pack-body {
+  text-align: left;
+}
+
+.pack-lede {
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  max-height: min(50vh, 320px);
+  overflow: auto;
+  margin-bottom: 10px;
+  padding: 2px;
+}
+
+.pack-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+.pack-card img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #c0c0c0;
+}
+
+.pack-card:hover,
+.pack-card:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 1px;
+}
+
+.pack-card span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mac-btn {
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 1px solid #000;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #fff;
+}
+
+.mac-btn:active {
+  box-shadow: inset 1px 1px 0 #000;
+}
+
+.mac-btn-primary {
+  background: #fff;
+  outline: 2px solid #000;
+  outline-offset: 1px;
 }
 
 #status {
   flex: 1 1 10rem;
   margin: 0;
   min-height: 1.2em;
+  font-weight: 400;
 }
 
 #status.ok {
-  color: #006600;
+  color: #000;
 }
 
 #status.error {
-  color: #990000;
+  color: #000;
+  text-decoration: underline;
 }
 
 .credit {
-  margin: 0;
-  padding: 0 2px;
-  color: #3b2030;
+  margin: 0 10px;
+  padding: 0;
   font-size: 10px;
+  font-weight: 400;
   line-height: 1.35;
-  flex: 0 0 auto;
+  background: #fff;
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid #000;
+  padding: 2px 6px;
 }
 
 .credit a {
-  color: #1a0f18;
+  color: #000;
 }
 
 .library-window {
-  display: flex;
-  flex-direction: column;
   flex: 0 0 auto;
-}
-
-.title-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px;
-  background: linear-gradient(90deg, #000080, #1084d0);
-  color: #fff;
-  font-weight: 700;
-}
-
-.title-icon {
-  width: 14px;
-  height: 14px;
-  background:
-    linear-gradient(135deg, #fc0 40%, transparent 41%),
-    linear-gradient(#00a 0 0);
-  border: 1px solid #fff;
-  flex: 0 0 auto;
-}
-
-.title-text {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.caption-btn {
-  width: 18px;
-  height: 16px;
-  padding: 0;
-  border-top: 1px solid var(--hilight);
-  border-left: 1px solid var(--hilight);
-  border-right: 1px solid var(--dkshadow);
-  border-bottom: 1px solid var(--dkshadow);
-  background: var(--face);
-  color: #000;
-  font: inherit;
-  line-height: 1;
-  cursor: pointer;
+  width: min(560px, calc(100vw - 16px));
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
 }
 
 .library-body {
   padding: 10px;
+  background: #fff;
 }
 
 .library-lede {
   margin: 0 0 8px;
-  color: #202020;
+  font-weight: 400;
 }
 
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 10px;
 }
 
@@ -241,7 +420,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px;
+  padding: 4px;
   margin: 0;
   border: 1px solid transparent;
   background: transparent;
@@ -252,16 +431,19 @@ body {
 
 .library-card:hover,
 .library-card:focus-visible {
-  border-color: #000080;
+  border-color: #000;
   outline: none;
+  background: #000;
+  color: #fff;
 }
 
 .library-card img {
   width: 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: var(--bezel-aspect);
   object-fit: contain;
+  object-position: center;
   background: #fff;
-  border: 1px inset #808080;
+  border: 1px solid #000;
   image-rendering: pixelated;
 }
 
@@ -273,64 +455,92 @@ body {
 }
 
 .lib-date {
-  color: #404040;
   font-size: 10px;
+  font-weight: 400;
 }
 
 .library-empty,
 .library-status {
   margin: 8px 0 0;
+  font-weight: 400;
 }
 
 .hidden {
   display: none !important;
 }
 
-.preview-dialog {
-  border: 2px solid var(--dkshadow);
-  padding: 12px;
-  background: var(--face);
+.mac-dialog {
+  border: 1px solid #000;
+  padding: 0;
+  background: #fff;
   max-width: min(92vw, 520px);
+  box-shadow: 2px 2px 0 #000;
 }
 
-.preview-dialog img {
+.mac-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dialog-titlebar {
+  border-bottom: 1px solid #000;
+}
+
+.dialog-body {
+  padding: 12px;
+  text-align: center;
+}
+
+.bezel-preview {
+  width: min(100%, 420px);
+  aspect-ratio: var(--bezel-aspect);
+  margin: 0 auto;
+  border: 2px solid #000;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mac-dialog img {
   display: block;
   max-width: 100%;
+  max-height: 100%;
+  width: auto;
   height: auto;
+  object-fit: contain;
+  object-position: center;
   image-rendering: pixelated;
   background: #fff;
-  border: 1px inset #808080;
 }
 
-.preview-dialog p {
+.mac-dialog p {
   margin: 8px 0;
-}
-
-.preview-dialog button {
-  min-height: 28px;
-  padding: 4px 14px;
-  border-top: 2px solid var(--hilight);
-  border-left: 2px solid var(--hilight);
-  border-right: 2px solid var(--dkshadow);
-  border-bottom: 2px solid var(--dkshadow);
-  background: var(--face);
-  font: inherit;
-  cursor: pointer;
+  font-weight: 400;
 }
 
 @media (max-width: 640px) {
   :root {
-    --chrome-h: 9.25rem;
+    --paint-stage-w: 100%;
+    --paint-stage-h: min(420px, 58dvh);
   }
 
-  .desktop {
-    padding: 4px;
-    gap: 5px;
+  .mac-window {
+    margin: 0 4px;
   }
 
-  .paint-shell {
-    height: calc(100dvh - var(--chrome-h));
-    min-height: 220px;
+  .paint-window {
+    width: calc(100vw - 8px);
+    max-width: none;
+  }
+
+  .bezel-frame {
+    height: var(--paint-stage-h);
+    max-height: var(--paint-stage-h);
+  }
+
+  .menu-item:nth-child(n + 4) {
+    display: none;
   }
 
   .name-field {
@@ -343,7 +553,7 @@ body {
     max-width: none;
   }
 
-  .send-strip button {
+  .mac-btn {
     flex: 1 1 auto;
     min-height: 36px;
   }

@@ -1,15 +1,16 @@
-# Desktop Buddy (Taco)
+# Drawn to Taco
 
 Kids draw at home. Taco’s desk buddy shows it at the office.
 
-**Taco’s Paint** embeds [JS Paint](https://github.com/1j01/jspaint) (MIT) — a full classic MS Paint remake — on the phone or laptop. Someone draws with real brushes/shapes/effects, types a name, hits **Send**. A small Wi-Fi screen on the desk — a Seeed XIAO ESP32-C6 with a landscape **160×128** ST7735 — shows the picture with the drawer’s name underneath. Twist the rotary encoder to carousel drawings; press it to power the display on/off (cloud sync is automatic every 30s).
+**Drawn to Taco** is a Classic Mac–styled shell around [JS Paint](https://github.com/1j01/jspaint) (MIT). Thick brushes on an exact **160×128** buddy canvas (shown ~3× on screen — not full-browser width), Name + Send. The desk buddy — Seeed XIAO ESP32-C6 + landscape **160×128** ST7735 — shows art with the drawer’s name + time. One encoder detent = one drawing with a slow paper roll-in; a new piece flashes **Psst, Taco…** in Accenture purple + white.
 
-Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)
+Live site: [https://tessavana.github.io/drawn-to-taco/](https://tessavana.github.io/drawn-to-taco/)  
+Repo: [Tessavana/drawn-to-taco](https://github.com/Tessavana/drawn-to-taco)
 
 ## Hardware
 
 - Seeed Studio XIAO ESP32-C6  
-- 1.8" 128×160 SPI TFT (ST7735B; J1 = 3.3 V)  
+- 1.8" 128×160 SPI TFT (ST7735B; J1 = 3.3 V) — bezel opening ~**33.4 × 25.90 mm**  
 - EC11 rotary encoder + push switch  
 - 3.7 V 500 mAh LiPo on the XIAO battery pads  
 
@@ -22,89 +23,88 @@ Live drawing site: [https://tessavana.github.io/desktop-buddy/](https://tessavan
 | TFT D/C | D4 |
 | TFT DIN / MOSI | D10 |
 | TFT CLK / SCK | D8 |
-| TFT VCC + BL | 3V3 |
+| TFT VCC | 3V3 |
+| TFT BL (blanking) | **D6** (GPIO16; HIGH=on, LOW=blank) |
 | TFT GND | GND |
 | Encoder A | D0 |
 | Encoder B | D1 |
 | Encoder common | GND |
-| Encoder switch | D5 ↔ GND |
+| Encoder switch | D5 ↔ GND (press = display on/off, not sync) |
 
-## How it feels day-to-day
+## Day-to-day
 
 **At home**
 
-1. Open [Taco’s Paint](https://tessavana.github.io/desktop-buddy/).  
-2. Draw with the full Paint toolbox (Send scales to **160×128** for the buddy).  
-3. Enter a **Name**, tap **Send**.  
-4. Scroll **Taco’s gallery** to see everything created (name, thumbnail, date).
-
-No family code, no login — drawing is the point. Tools come from JS Paint; see `web/ATTRIBUTION.txt`.
-
-Upload is near-instant once the Worker is up to date. The gallery needs `GET /api/drawings` on that Worker (see deploy below).
+1. Open Drawn to Taco.  
+2. Draw with thick tools on the **160×128** canvas (shown ~3×).  
+3. Optional: **Portraits** / **Taco stickers** (Clear stickers restores pre-stamp art). Matching a colleague **Name** shows their icon and stamps it.  
+4. Enter a **Name**, tap **Send to Taco**.  
+5. Browse the gallery.
 
 **At the desk**
 
-Landscape TFT (**160×128**). Drawings letterbox to fit; the drawer **name** shows under the picture.
-
-| On the screen | Meaning |
+| Screen | Meaning |
 |---|---|
-| Connecting Wi-Fi | Joining the network (shows MAC) |
-| Online | Connected; syncing |
-| No drawings yet | Empty — send from Paint; auto-sync every 30s |
-| `n/m Name` | Carousel slide *n* of *m* with drawer name |
-| Download failed | Check `DEVICE_TOKEN` matches Wrangler secret |
-| WIFI FAIL | Auto-retry; allowlist the shown MAC on wifi-iot |
-| Black screen | Powered off — **press knob to wake** |
+| DOS connect | Wi-Fi join (SSID / MAC / Status) |
+| **Psst, Taco…** | Purple ↔ white flicker — something new arrived (no DOS chrome) |
+| Drawing view | Full image + bottom meta = **name + date/time** (empty name → Tessa) |
+| No drawings yet | Empty gallery |
+| Black | Powered off — press knob |
 
-- **Rotate** the encoder → quick landscape paper wipe per click (catches up if you spin fast)  
-- **Press** the encoder → **power on/off** (blank + ST7735 sleep; press again to wake)  
-- Auto-poll every **30 seconds** for new drawings; Wi-Fi reconnects automatically  
-- Panel: `INITR_BLACKTAB`, `TFT_ROTATION 3`, landscape **160×128**  
+- Encoder: slow toilet-paper roll between drawings; still responsive if you spin  
+- Press: D6 backlight blank + sleep (never sync)  
+- Poll every 30s  
 
-SSID for this project: **wifi-iot** (password only in local `secrets.h` — never commit it).
+Networks (local `secrets.h` only): office `WIFI_SSID` / `WIFI_PASSWORD` (**wifi-iot**), home `WIFI_SSID_HOME` / `WIFI_PASSWORD_HOME`.
 
 ---
 
-## Appendix: Build / software
-
-**Repo layout**
+## Build / deploy
 
 ```
-firmware/wifi_mac_test/    # MAC + Wi-Fi smoke test
-firmware/desktop_buddy/    # Full buddy firmware
-web/                       # Taco’s Paint shell + vendored JS Paint + gallery (GitHub Pages)
-backend/cloudflare-worker  # Upload / gallery / device API
+firmware/desktop_buddy/     Buddy firmware
+web/                        Drawn to Taco (GitHub Pages)
+backend/cloudflare-worker   Upload / gallery / wipe / seed
 ```
 
-**Sites & API**
+### Pages
 
-- Paint + gallery: [https://tessavana.github.io/desktop-buddy/](https://tessavana.github.io/desktop-buddy/)  
-- API: [https://desktop-buddy-api.taco-buddy.workers.dev](https://desktop-buddy-api.taco-buddy.workers.dev)  
+Repo is **`Tessavana/drawn-to-taco`**. Site: https://tessavana.github.io/drawn-to-taco/  
+(Assets are relative — no `base` href required.) CORS already allows `https://tessavana.github.io`. After merging to `main`, wait for the Pages Action, then hard-refresh.
 
-**1) Deploy Worker first (gallery + device list need it)**
-
-Must deploy before gallery previews / device downloads work correctly:
+### Worker
 
 ```bash
-cd backend/cloudflare-worker && git pull && npx wrangler deploy
+cd backend/cloudflare-worker
+npx wrangler deploy
 ```
 
-Then hard-refresh the Paint page. On the buddy, wait for the 30s poll (knob press is power, not sync).
+### Wipe old drawings + seed default taco
 
-Reuse the same `DEVICE_TOKEN` already in Wrangler (`npx wrangler secret put DEVICE_TOKEN` only if unset). Optional CORS: `ALLOWED_ORIGIN=https://tessavana.github.io`.
+Needs the same `DEVICE_TOKEN` as Wrangler / `secrets.h` (never commit it):
 
 ```bash
-curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/health
-curl -s https://desktop-buddy-api.taco-buddy.workers.dev/api/drawings   # must not be 404
+export DEVICE_TOKEN='…'
+./backend/cloudflare-worker/scripts/reset-gallery.sh
 ```
 
-**2) Flash the buddy**
+Or step by step:
+
+```bash
+export DEVICE_TOKEN='…'
+./backend/cloudflare-worker/scripts/wipe-drawings.sh
+node backend/cloudflare-worker/scripts/seed-default-taco.mjs
+```
+
+Seed upload is open (no token); wipe requires `DEVICE_TOKEN`.
+
+### Flash buddy
 
 1. Board: **esp32 by Espressif** → **Seeed XIAO ESP32-C6**  
 2. Libraries: Adafruit GFX, Adafruit ST7735/ST7789, ArduinoJson  
-3. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h`  
-4. Set password for `wifi-iot`; keep `DEVICE_ID` = `office-buddy-1`, `API_BASE_URL` = the taco-buddy Worker, and **`DEVICE_TOKEN` identical to the Wrangler secret**  
+3. Copy `firmware/desktop_buddy/secrets.h.example` → `secrets.h` (local only)  
+4. Fill office + home Wi-Fi; match `DEVICE_TOKEN` to Wrangler  
 5. Flash `firmware/desktop_buddy/desktop_buddy.ino` (+ `config.h`)  
-6. On the desk: wait until Online; new drawings arrive on the **30s poll**. Knob press blanks/wakes the screen. If the image looks mirrored, set `TFT_ROTATION` to `3` in `config.h`.  
+6. BL on **D6** if not already  
 
 Do not commit `secrets.h` or Wi-Fi passwords.
