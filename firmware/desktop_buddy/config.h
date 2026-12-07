@@ -22,13 +22,13 @@
 #define TFT_ROTATION 1
 #define TFT_WIDTH    160
 #define TFT_HEIGHT   128
-// Drawing view: no top title bar; slim bottom meta (name + date/time).
+// Drawing view: full 160×128 bleed. Caption overlays the bottom of the image
+// (does NOT shrink the drawing / invent white letterbox margins).
 #define MAC_TITLE_H  0
 #define MAC_BOTTOM_H 10
-// Leave pixels below the caption clear of the physical bezel/casing crop.
-#define MAC_BOTTOM_INSET 4
+// No dead white strip under the caption — drawing uses every TFT pixel.
+#define MAC_BOTTOM_INSET 0
 #define MAC_BORDER   1
-// Image area height = panelH - bottom chrome - bezel inset (see showDrawingAt).
 #define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H + MAC_BOTTOM_INSET)
 
 // --- Encoder ---
