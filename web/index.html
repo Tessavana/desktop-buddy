@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Drawn to Taco</title>
   <meta name="theme-color" content="#c0c0c0" />
-  <link rel="stylesheet" href="styles.css?v=artist-portraits1" />
+  <link rel="stylesheet" href="styles.css?v=portrait-wide1" />
 </head>
 <body>
   <div class="win-desktop">
@@ -66,14 +66,14 @@
               <img class="mode-icon" src="assets/stickers/sketching@2x.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>I’m an artist</strong>
-                <small>Start with a blank canvas</small>
+                <small>Blank canvas — free draw</small>
               </span>
             </button>
-            <button type="button" class="mode-btn mode-btn-sub" data-mode="portraits" role="option" aria-selected="false" aria-description="Category under I’m an artist">
+            <button type="button" class="mode-btn" data-mode="portraits" role="option" aria-selected="false">
               <img class="mode-icon" src="assets/portraits/tessa@2x.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>Portraits</strong>
-                <small>Stamp a colleague</small>
+                <small>I’m an artist · stamp a colleague</small>
               </span>
             </button>
           </div>
@@ -99,6 +99,7 @@
           <div class="paint-toolbar">
             <button id="undoBtn" type="button" class="win-btn">Undo</button>
             <button id="clearCanvas" type="button" class="win-btn">Reset mode</button>
+            <button id="portraitsBtn" type="button" class="win-btn">Portraits</button>
             <p id="status" role="status"></p>
           </div>
         </section>

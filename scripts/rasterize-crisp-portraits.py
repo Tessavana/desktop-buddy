@@ -83,25 +83,51 @@ def paint_svg(text: str) -> np.ndarray:
     return canvas
 
 
-def letterbox_square(arr: np.ndarray, size: int) -> Image.Image:
-    """Fit the full array into size×size — no content crop."""
-    im = Image.fromarray(arr, "RGBA")
+# Wider than tall — matches buddy canvas vibe and avoids empty side bars
+# that square letterboxing left on portrait-oriented SVG viewBoxes.
+OUT_W = 80
+OUT_H = 64
+
+
+def content_crop(arr: np.ndarray, pad: int = 0) -> np.ndarray:
+    """Trim empty transparent margin. pad=0 avoids reintroducing side gutters."""
+    alpha = arr[..., 3] > 0
+    if not alpha.any():
+        return arr
+    ys, xs = np.where(alpha)
+    y0 = max(0, int(ys.min()) - pad)
+    y1 = min(arr.shape[0], int(ys.max()) + 1 + pad)
+    x0 = max(0, int(xs.min()) - pad)
+    x1 = min(arr.shape[1], int(xs.max()) + 1 + pad)
+    return arr[y0:y1, x0:x1]
+
+
+def fit_cover(arr: np.ndarray, out_w: int = OUT_W, out_h: int = OUT_H) -> Image.Image:
+    """Scale ink to fully cover the wider frame (no empty side bars)."""
+    cropped = content_crop(arr, pad=0)
+    im = Image.fromarray(cropped, "RGBA")
     w, h = im.size
     if w == 0 or h == 0:
-        return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = min(size / w, size / h)
+        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    # Cover the wider frame so L/R aren't empty transparent gutters.
+    scale = max(out_w / w, out_h / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
     resized = im.resize((nw, nh), Image.Resampling.NEAREST)
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2), resized)
+    canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    canvas.paste(resized, ((out_w - nw) // 2, (out_h - nh) // 2), resized)
     return canvas
 
 
 # Back-compat for callers that still pass ndarray + optional margin.
 def fit_square(arr: np.ndarray, size: int, *, margin: float | None = None) -> Image.Image:
-    del margin  # ignored — we keep full framing
-    return letterbox_square(arr, size)
+    del margin
+    # Keep a square API for stickers/scripts; portraits use fit_cover via rasterize_one.
+    return fit_cover(arr, size, size)
+
+
+def letterbox_square(arr: np.ndarray, size: int) -> Image.Image:
+    return fit_cover(arr, size, size)
 
 
 def rasterize_one(svg: Path, stem: str) -> None:
@@ -109,17 +135,20 @@ def rasterize_one(svg: Path, stem: str) -> None:
     opaque = float((painted[..., 3] > 0).mean()) if painted.size else 0.0
     if opaque < 0.005:
         raise ValueError(f"{svg.name}: no black ink painted")
-    im = letterbox_square(painted, 64)
+    im = fit_cover(painted, OUT_W, OUT_H)
     PNG_DIR.mkdir(parents=True, exist_ok=True)
     im.save(PNG_DIR / f"{stem}.png", optimize=True)
-    im.resize((128, 128), Image.Resampling.NEAREST).save(
+    im.resize((OUT_W * 2, OUT_H * 2), Image.Resampling.NEAREST).save(
         PNG_DIR / f"{stem}@2x.png", optimize=True
     )
     dest_svg = SVG_DIR / f"{stem}.svg"
     if svg.resolve() != dest_svg.resolve():
         SVG_DIR.mkdir(parents=True, exist_ok=True)
         dest_svg.write_text(svg.read_text())
-    print(f"{stem}: opaque={opaque:.1%} viewBox={painted.shape[1]}x{painted.shape[0]} from {svg.name}")
+    print(
+        f"{stem}: opaque={opaque:.1%} viewBox={painted.shape[1]}x{painted.shape[0]} "
+        f"→ {OUT_W}x{OUT_H} from {svg.name}"
+    )
 
 
 def main() -> int:

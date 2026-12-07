@@ -672,12 +672,12 @@ body {
 }
 
 .name-portrait {
-  width: 32px;
+  width: 40px;
   height: 32px;
   image-rendering: pixelated;
   border: 1px solid #000;
   background: #fff;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   cursor: pointer;
   flex-shrink: 0;
@@ -808,11 +808,11 @@ body {
 .pack-dialog .pack-card img,
 .win-dialog .pack-card img {
   display: block;
-  width: 56px;
+  width: 72px;
   height: 56px;
   max-width: none;
   max-height: none;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -839,7 +839,7 @@ body {
 
 .pack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 8px;
   max-height: min(50vh, 360px);
   overflow: auto;
@@ -869,11 +869,11 @@ body {
 }
 
 .pack-card img {
-  width: 56px;
+  width: 72px;
   height: 56px;
   max-width: none;
   max-height: none;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;

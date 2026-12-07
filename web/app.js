@@ -74,6 +74,7 @@ const paintFrame = document.getElementById("jspaint");
 const paintShell = document.querySelector(".paint-shell");
 const paintTitle = document.getElementById("paintTitle");
 const namePortrait = document.getElementById("namePortrait");
+const portraitsBtn = document.getElementById("portraitsBtn");
 const portraitsDialog = document.getElementById("portraitsDialog");
 const stickersDialog = document.getElementById("stickersDialog");
 const portraitsGrid = document.getElementById("portraitsGrid");
@@ -830,7 +831,7 @@ async function maybeStampNamePortrait({ force = false } = {}) {
   try {
     await pasteAssetAsSelection(match.file, {
       label: `Portrait ${match.name}`,
-      maxSide: 52,
+      maxSide: 64,
       x: 4,
       y: 4,
       trackStickers: true,
@@ -854,7 +855,7 @@ function fillPackGrid(container, items, onPick) {
     const img = document.createElement("img");
     img.src = resolveAssetUrl(item.picker || item.file);
     img.alt = item.name;
-    img.width = 56;
+    img.width = 72;
     img.height = 56;
     img.loading = "lazy";
     const label = document.createElement("span");
@@ -927,7 +928,7 @@ async function openPortraitsPicker() {
       try {
         await pasteAssetAsSelection(item.file, {
           label: `Portrait ${item.name}`,
-          maxSide: 56,
+          maxSide: 64,
           trackStickers: true,
         });
         setAppStatus(`Stamped ${item.name}`);
@@ -1277,6 +1278,9 @@ refreshLibraryBtn.addEventListener("click", () => {
   loadLibrary();
 });
 
+portraitsBtn?.addEventListener("click", () => {
+  openPortraitsPicker();
+});
 portraitsClose?.addEventListener("click", () => portraitsDialog?.close());
 stickersClose?.addEventListener("click", () => stickersDialog?.close());
 portraitsDone?.addEventListener("click", () => portraitsDialog?.close());
