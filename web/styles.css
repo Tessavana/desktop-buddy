@@ -9,12 +9,11 @@
   --win-dark: #404040;
   --win-select: #000080;
   --win-select-text: #ffffff;
-  /* Physical buddy opening (mm). Screen fills this — no leftover L/R gap. */
-  --bezel-aspect: 33.4 / 25.9;
-  /* Minimal plastic lip — drawing fills the opening (no white letterbox). */
-  --bezel-pad-x: 3px;
-  --bezel-pad-top: 3px;
-  --bezel-pad-bottom: 3px;
+  /* TFT pixels are 160×128 — preview screen matches that, edge-to-edge. */
+  --bezel-aspect: 160 / 128;
+  --bezel-pad-x: 0px;
+  --bezel-pad-top: 0px;
+  --bezel-pad-bottom: 0px;
   --font-ui: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Segoe UI", Geneva, sans-serif;
   /* Tall enough for 160×128 @ 3× + tools + palette without iframe scrollbars */
   --paint-stage-h: 560px;
@@ -553,33 +552,29 @@ body {
   width: 100%;
   max-width: none;
   aspect-ratio: var(--bezel-aspect);
-  background: linear-gradient(180deg, #e8dcc8 0%, #d4c4a8 55%, #c4b090 100%);
+  background: #000;
   border: 2px solid #1a1a1a;
-  border-radius: 4px 4px 2px 2px;
-  /* Thin lip only — paint frame fills casing L/R (no side letterbox gap). */
-  padding: var(--bezel-pad-top) var(--bezel-pad-x) var(--bezel-pad-bottom);
+  border-radius: 2px;
+  padding: 0; /* color meets the screen edge — no white/beige inset */
   box-sizing: border-box;
-  box-shadow:
-    inset 1px 1px 0 #f5eedc,
-    inset -1px -1px 0 #8a7a60;
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
+  box-shadow: none;
+  display: block;
+  overflow: hidden;
+  line-height: 0;
 }
 
 #deskPreview {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  /* Fill opening edge-to-edge — no white side/bottom bars. */
-  aspect-ratio: auto;
   object-fit: fill;
   image-rendering: pixelated;
   background: #000;
   border: 0;
   display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-  vertical-align: top;
+  margin: 0;
+  padding: 0;
 }
 
 .crt-power-led {
@@ -1058,9 +1053,4 @@ body {
     padding: 8px 6px 8px;
   }
 
-  .crt-bezel {
-    --bezel-pad-x: 3px;
-    --bezel-pad-top: 3px;
-    --bezel-pad-bottom: 3px;
-  }
 }

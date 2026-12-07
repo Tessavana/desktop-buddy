@@ -461,8 +461,8 @@ bool saveManifest() {
   return true;
 }
 
-// Render one drawing into viewW×viewH (letterbox if needed). Pixel-aligned when
-// source is already 160×128 (or smaller and fits).
+// Render one drawing stretched to fill viewW×viewH exactly.
+// No white letterbox margins — color goes edge-to-edge on the TFT.
 bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
   const String path = pathForId(drawingIds[index]);
   File f = LittleFS.open(path, "r");
@@ -482,35 +482,22 @@ bool renderDrawingToBuffer(int index, uint16_t* frame, int viewW, int viewH) {
   }
 
   const size_t pixels = (size_t)viewW * (size_t)viewH;
-  for (size_t i = 0; i < pixels; i++) frame[i] = 0xFFFF;  // white letterbox (Mac content)
-
-  int dw = w;
-  int dh = h;
-  if (w > viewW || h > viewH) {
-    const float sx = (float)viewW / (float)w;
-    const float sy = (float)viewH / (float)h;
-    const float scale = (sx < sy) ? sx : sy;
-    dw = (int)(w * scale);
-    dh = (int)(h * scale);
-    if (dw < 1) dw = 1;
-    if (dh < 1) dh = 1;
-  }
-  const int x0 = (viewW - dw) / 2;
-  const int y0 = (viewH - dh) / 2;
+  for (size_t i = 0; i < pixels; i++) frame[i] = 0x0000;  // black only if a row fails
 
   uint16_t row[160];
   for (uint16_t syi = 0; syi < h; syi++) {
     if (f.read((uint8_t*)row, w * 2) != (size_t)(w * 2)) break;
-    int dy = y0 + (int)((syi * dh) / h);
-    int dyNext = y0 + (int)(((syi + 1) * dh) / h);
+    // Map this source row onto one or more destination rows (vertical stretch).
+    int dy = (int)((syi * viewH) / h);
+    int dyNext = (int)(((syi + 1) * viewH) / h);
     if (dyNext <= dy) dyNext = dy + 1;
-    for (int yy = dy; yy < dyNext && yy < y0 + dh; yy++) {
-      uint16_t* dst = frame + (size_t)yy * viewW + x0;
-      if (dw == w) {
+    for (int yy = dy; yy < dyNext && yy < viewH; yy++) {
+      uint16_t* dst = frame + (size_t)yy * viewW;
+      if (viewW == (int)w) {
         memcpy(dst, row, w * 2);
       } else {
-        for (int dx = 0; dx < dw; dx++) {
-          dst[dx] = row[(dx * w) / dw];
+        for (int dx = 0; dx < viewW; dx++) {
+          dst[dx] = row[(dx * w) / viewW];
         }
       }
     }
@@ -546,7 +533,7 @@ void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int d
     if (dir >= 0) {
       // Feed down from top: revealed band grows downward.
       if (show < viewH) {
-        tft.fillRect(0, destY + show, viewW, viewH - show, ST77XX_WHITE);
+        tft.fillRect(0, destY + show, viewW, viewH - show, ST77XX_BLACK);
       }
       tft.startWrite();
       for (int y = 0; y < show; y++) {
@@ -559,7 +546,7 @@ void toiletPaperRoll(const uint16_t* frame, int viewW, int viewH, int dir, int d
       const int srcY = viewH - show;
       const int dstY = destY + srcY;
       if (srcY > 0) {
-        tft.fillRect(0, destY, viewW, srcY, ST77XX_WHITE);
+        tft.fillRect(0, destY, viewW, srcY, ST77XX_BLACK);
       }
       tft.startWrite();
       for (int y = 0; y < show; y++) {
@@ -601,7 +588,7 @@ bool showDrawingAt(int index, int slideDir = 0) {
   }
 
   // Full-bleed image + slim bottom meta only (no top title / product name).
-  tft.fillScreen(ST77XX_WHITE);
+  tft.fillScreen(ST77XX_BLACK);
   const int imageY = 0;
 
   if (slideDir != 0) {
