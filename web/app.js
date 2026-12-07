@@ -955,6 +955,18 @@ function forceBuddyView(win) {
   } catch (err) {
     console.warn("Could not set paint magnification", err);
   }
+  // Keep 160×128 @ DISPLAY_MAG fully in view — no canvas-area scrollbars.
+  try {
+    const doc = paintDocument();
+    const area = doc?.querySelector?.(".canvas-area");
+    if (area) {
+      area.scrollLeft = 0;
+      area.scrollTop = 0;
+      area.style.overflow = "hidden";
+    }
+  } catch (_) {
+    /* ignore */
+  }
 }
 
 function updateModeSelectionUi(modeId) {

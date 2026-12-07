@@ -17,8 +17,9 @@ const default_magnification = 3;
 /** @type {Tool} */
 const default_tool = window.get_tool_by_id(window.TOOL_PENCIL);
 
-const default_canvas_width = 480;
-const default_canvas_height = 384;
+// Exact buddy framebuffer — never open a huge canvas that forces scrollbars.
+const default_canvas_width = 160;
+const default_canvas_height = 128;
 let my_canvas_width = default_canvas_width;
 let my_canvas_height = default_canvas_height;
 

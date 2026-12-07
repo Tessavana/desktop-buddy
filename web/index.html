@@ -41,28 +41,28 @@
           <h2 class="panel-heading" id="modeHeading">What would you like to send?</h2>
           <div class="mode-list" role="listbox" aria-label="Message modes">
             <button type="button" class="mode-btn" data-mode="psst" role="option" aria-selected="false">
-              <span class="mode-icon mode-icon-psst" aria-hidden="true"></span>
+              <img class="mode-icon" src="assets/stickers/coffee.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>Psst, Taco…</strong>
                 <small>Coffee, ping-pong or a little help</small>
               </span>
             </button>
             <button type="button" class="mode-btn" data-mode="thanks" role="option" aria-selected="false">
-              <span class="mode-icon mode-icon-thanks" aria-hidden="true"></span>
+              <img class="mode-icon" src="assets/stickers/heart.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>A little appreciation</strong>
                 <small>Say thanks or make him smile</small>
               </span>
             </button>
             <button type="button" class="mode-btn" data-mode="tree" role="option" aria-selected="false">
-              <span class="mode-icon mode-icon-tree" aria-hidden="true"></span>
+              <img class="mode-icon" src="assets/stickers/christmas-tree.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>Decorate Taco’s tree</strong>
                 <small>Colour a Christmas card</small>
               </span>
             </button>
             <button type="button" class="mode-btn" data-mode="artist" role="option" aria-selected="false">
-              <span class="mode-icon mode-icon-artist" aria-hidden="true"></span>
+              <img class="mode-icon" src="assets/stickers/sketching.png" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>I’m an artist</strong>
                 <small>Start with a blank canvas</small>
@@ -114,16 +114,16 @@
             </div>
             <div class="desk-body">
               <div class="desk-scene" aria-hidden="true">
+                <span class="desk-mug" title="Coffee"></span>
                 <div class="crt">
                   <div class="crt-bezel">
                     <canvas id="deskPreview" width="160" height="128" aria-label="Desk preview"></canvas>
+                    <span class="crt-power-led" title="Power"></span>
                   </div>
+                  <div class="crt-neck"></div>
                   <div class="crt-stand"></div>
                 </div>
-                <div class="desk-props">
-                  <span class="desk-mug" title="Coffee"></span>
-                  <span class="desk-sticky" title="Note"></span>
-                </div>
+                <span class="desk-sticky" title="Note"></span>
               </div>
               <label class="from-field">
                 <span>From:</span>
@@ -136,14 +136,6 @@
         </aside>
       </div>
     </div>
-
-    <p class="credit">
-      Drawing tools from
-      <a href="https://github.com/1j01/jspaint" target="_blank" rel="noopener">JS Paint</a>
-      by Isaiah Odhner
-      (<a href="THIRD_PARTY_JSPAINT_LICENSE.txt">MIT</a>).
-      Exact buddy ST7735 <strong>160×128</strong>.
-    </p>
 
     <section class="win-window library-window" aria-labelledby="libraryTitle">
       <div class="win-titlebar">

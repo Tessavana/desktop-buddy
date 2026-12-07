@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Slice office portrait + taco/design sticker sheets into clean 1-bit web assets.
+"""Slice office portrait + taco/design sticker sheets into web assets.
 
 Source sheets live in the Project store (not committed). Re-run when art changes:
   python3 scripts/slice-stickers.py /path/to/stickers/
 
-Processing goals (readable at 160×128):
-  - Correct irregular grids (7-across portrait sheets)
-  - Auto polarity (ink-on-paper vs sticker-on-black)
-  - Otsu threshold → solid 1-bit ink
-  - Denoise isolated pixels, close thin gaps, optional thicken
-  - Content-aware crop + transparent background
-  - Crisp NEAREST resize to 64 / 128 (@2x)
+Outputs (under web/assets/):
+  - portraits/*.png (+ @2x) — clean 1-bit ink on transparent
+  - stickers/*.png (+ @2x) — color stickers, gray sheet bg keyed out
+  - svg/portraits/*.svg + svg/stickers/*.svg — potrace vector silhouettes
+  - manifest.json
+
+Do NOT hand-redraw icons — only slice/clean/vectorize from the sheets.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -105,6 +107,7 @@ TACO_STICKERS = [
     "Star",
 ]
 
+# design-stickers.png is a single horizontal row of 4 (not 2×2)
 DESIGN_STICKERS = [
     "3D Printer",
     "Prototyping",
@@ -121,7 +124,6 @@ def slugify(name: str) -> str:
 
 
 def otsu_threshold(gray: np.ndarray) -> int:
-    """Return Otsu threshold for uint8 grayscale."""
     hist = np.bincount(gray.ravel(), minlength=256).astype(np.float64)
     total = gray.size
     if total == 0:
@@ -148,22 +150,6 @@ def otsu_threshold(gray: np.ndarray) -> int:
     return int(threshold)
 
 
-def binary_open(mask: np.ndarray, iterations: int = 1) -> np.ndarray:
-    out = mask
-    for _ in range(iterations):
-        out = binary_erode(out)
-        out = binary_dilate(out)
-    return out
-
-
-def binary_close(mask: np.ndarray, iterations: int = 1) -> np.ndarray:
-    out = mask
-    for _ in range(iterations):
-        out = binary_dilate(out)
-        out = binary_erode(out)
-    return out
-
-
 def binary_dilate(mask: np.ndarray) -> np.ndarray:
     pad = np.pad(mask.astype(np.uint8), 1, mode="constant")
     acc = np.zeros_like(pad)
@@ -182,8 +168,23 @@ def binary_erode(mask: np.ndarray) -> np.ndarray:
     return acc[1:-1, 1:-1].astype(bool)
 
 
+def binary_open(mask: np.ndarray, iterations: int = 1) -> np.ndarray:
+    out = mask
+    for _ in range(iterations):
+        out = binary_erode(out)
+        out = binary_dilate(out)
+    return out
+
+
+def binary_close(mask: np.ndarray, iterations: int = 1) -> np.ndarray:
+    out = mask
+    for _ in range(iterations):
+        out = binary_dilate(out)
+        out = binary_erode(out)
+    return out
+
+
 def remove_small_components(mask: np.ndarray, min_size: int) -> np.ndarray:
-    """Drop tiny connected components (4-connected)."""
     h, w = mask.shape
     visited = np.zeros_like(mask, dtype=bool)
     out = np.zeros_like(mask, dtype=bool)
@@ -222,10 +223,8 @@ def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12
     """Return RGBA with solid black ink on transparent background."""
     rgb = rgba.convert("RGB")
     arr = np.asarray(rgb, dtype=np.float32)
-    # Luma
     gray = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]).astype(np.uint8)
 
-    # Autocontrast-ish stretch
     lo, hi = np.percentile(gray, [2, 98])
     if hi <= lo:
         lo, hi = 0, 255
@@ -233,25 +232,19 @@ def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12
 
     thr = otsu_threshold(stretched)
     mean = float(stretched.mean())
-    # Ink is the darker side when mean is high (paper), lighter side when mean is low (dark sticker sheet).
     if mean >= 128:
         ink = stretched < thr
     else:
-        # Sticker sheets: prefer the silhouette / outline mass.
-        # Use darker-than-threshold after invert-equivalent: ink = bright OR very dark edges.
-        # Simpler: invert then treat as paper.
         inv = 255 - stretched
         thr_inv = otsu_threshold(inv)
         ink = inv < thr_inv
 
-    # Clean morphology
     ink = binary_open(ink, 1)
     ink = binary_close(ink, 1)
     ink = remove_small_components(ink, min_component)
     for _ in range(max(0, thicken)):
         ink = binary_dilate(ink)
 
-    # If almost empty, fall back to harder threshold on original gray
     if ink.mean() < 0.01:
         ink = gray < 160
         ink = binary_close(ink, 1)
@@ -266,43 +259,152 @@ def to_clean_ink(rgba: Image.Image, *, thicken: int = 1, min_component: int = 12
 
     h, w = ink.shape
     out = np.zeros((h, w, 4), dtype=np.uint8)
-    # Solid black ink; transparent elsewhere
     out[ink, 0:3] = 0
     out[ink, 3] = 255
     return Image.fromarray(out, "RGBA")
 
 
 def fit_square(img: Image.Image, size: int) -> Image.Image:
-    """Nearest-neighbor fit into size×size with transparent padding."""
     img = img.convert("RGBA")
     w, h = img.size
     if w == 0 or h == 0:
-        blank = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        return blank
+        return Image.new("RGBA", (size, size), (0, 0, 0, 0))
     scale = min(size / w, size / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
-    # Scale at integer steps when possible for sharper 1-bit
     resized = img.resize((nw, nh), Image.Resampling.NEAREST)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2), resized)
     return canvas
 
 
-def save_pair(img: Image.Image, dest_stem: Path, size: int = 64, *, thicken: int = 1):
-    dest_stem.parent.mkdir(parents=True, exist_ok=True)
+def remove_near_gray_bg(rgba: Image.Image, tol: float = 32) -> Image.Image:
+    """Key out flat gray sticker-sheet background; keep colored + black outline."""
+    arr = np.asarray(rgba.convert("RGBA"), dtype=np.int16)
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    corners = np.concatenate(
+        [
+            arr[0:8, 0:8].reshape(-1, 4),
+            arr[0:8, -8:].reshape(-1, 4),
+            arr[-8:, 0:8].reshape(-1, 4),
+            arr[-8:, -8:].reshape(-1, 4),
+        ],
+        axis=0,
+    )
+    bg = np.median(corners[:, :3], axis=0)
+    dist = np.sqrt(((arr[..., :3] - bg) ** 2).sum(axis=-1))
+    grayish = (np.abs(r - g) + np.abs(g - b) + np.abs(r - b)) < 22
+    near_bg = dist < tol
+    luma = 0.299 * r + 0.587 * g + 0.114 * b
+    ink_black = luma < 45
+    sat = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
+    keep = (~(near_bg & grayish)) | ink_black | (sat > 22)
+    out = arr.astype(np.uint8).copy()
+    out[~keep, 3] = 0
+    return Image.fromarray(out, "RGBA")
+
+
+def strip_bottom_label(rgba: Image.Image) -> Image.Image:
+    """Drop the name caption under each sticker using a density gap heuristic."""
+    arr = np.asarray(rgba.convert("RGBA"))
+    alpha = arr[..., 3] > 10
+    if not alpha.any():
+        return rgba
+    row_density = alpha.mean(axis=1)
+    h = len(row_density)
+    # Search mid→bottom for a low-density gap separating icon from label.
+    search_from = int(h * 0.40)
+    gap_thresh = max(0.012, float(row_density.max()) * 0.06)
+    cut = h
+    in_gap = False
+    gap_start = None
+    for y in range(search_from, h):
+        if row_density[y] <= gap_thresh:
+            if not in_gap:
+                in_gap = True
+                gap_start = y
+        else:
+            if in_gap and gap_start is not None and (y - gap_start) >= 2:
+                # Content resumes after a gap → treat as label if icon kept ≥50%.
+                if gap_start >= int(h * 0.48):
+                    cut = gap_start
+                    break
+            in_gap = False
+            gap_start = None
+    # Trailing empty rows after icon with no resume still OK to keep.
+    if cut == h and in_gap and gap_start is not None and gap_start >= int(h * 0.48):
+        cut = gap_start
+    # Fallback: trim a bottom text band of unsaturated dark ink.
+    if cut == h:
+        bottom = arr[int(h * 0.78) :]
+        if bottom.size:
+            br, bgc, bb, ba = bottom[..., 0], bottom[..., 1], bottom[..., 2], bottom[..., 3]
+            dark = (ba > 10) & ((0.299 * br + 0.587 * bgc + 0.114 * bb) < 90)
+            sat = np.maximum(np.maximum(br, bgc), bb) - np.minimum(np.minimum(br, bgc), bb)
+            textish = dark & (sat < 30)
+            if textish.mean() > 0.015:
+                cut = int(h * 0.78)
+    cropped = arr[:cut]
+    alpha = cropped[..., 3] > 10
+    if not alpha.any():
+        return Image.fromarray(cropped, "RGBA")
+    ys, xs = np.where(alpha)
+    y0, y1 = max(0, ys.min() - 2), min(cropped.shape[0], ys.max() + 3)
+    x0, x1 = max(0, xs.min() - 2), min(cropped.shape[1], xs.max() + 3)
+    return Image.fromarray(cropped[y0:y1, x0:x1], "RGBA")
+
+
+def potrace_svg(mask_img: Image.Image, dest: Path, size: int = 64) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    big = fit_square(mask_img, 256)
+    arr = np.asarray(big.convert("RGBA"))
+    ink = arr[..., 3] > 128
+    h, w = ink.shape
+    with tempfile.NamedTemporaryFile(suffix=".pbm", delete=False) as f:
+        pbm = Path(f.name)
+    lines = ["P1", f"{w} {h}"]
+    for y in range(h):
+        lines.append(" ".join("1" if ink[y, x] else "0" for x in range(w)))
+    pbm.write_text("\n".join(lines))
+    svg_tmp = pbm.with_suffix(".svg")
+    try:
+        subprocess.run(["potrace", "-s", "-o", str(svg_tmp), str(pbm)], check=True, capture_output=True)
+        svg = svg_tmp.read_text()
+        svg = re.sub(r'width="[^"]*"', f'width="{size}"', svg, count=1)
+        svg = re.sub(r'height="[^"]*"', f'height="{size}"', svg, count=1)
+        dest.write_text(svg)
+    finally:
+        pbm.unlink(missing_ok=True)
+        svg_tmp.unlink(missing_ok=True)
+
+
+def save_color_sticker(img: Image.Image, stem: Path, size: int = 64) -> None:
+    stem.parent.mkdir(parents=True, exist_ok=True)
+    cut = remove_near_gray_bg(img.convert("RGBA"))
+    cut = strip_bottom_label(cut)
+    small = fit_square(cut, size)
+    small.save(stem.with_suffix(".png"), optimize=True)
+    fit_square(cut, size * 2).save(Path(str(stem) + "@2x.png"), optimize=True)
+    ink = to_clean_ink(cut, thicken=1, min_component=8)
+    potrace_svg(ink, OUT / "svg" / "stickers" / (stem.name + ".svg"), size=size)
+
+
+def save_portrait(img: Image.Image, stem: Path, size: int = 64, thicken: int = 2) -> None:
+    stem.parent.mkdir(parents=True, exist_ok=True)
     clean = to_clean_ink(
         img,
         thicken=thicken,
-        min_component=max(6, img.width * img.height // 12000),
+        min_component=max(8, img.width * img.height // 8000),
     )
-    small = fit_square(clean, size)
-    small.save(dest_stem.with_suffix(".png"), optimize=True)
-    big = fit_square(clean, size * 2)
-    big.save(Path(str(dest_stem) + "@2x.png"), optimize=True)
+    if np.asarray(clean)[..., 3].mean() < 0.08:
+        clean = to_clean_ink(img, thicken=thicken + 2, min_component=4)
+    fit_square(clean, size).save(stem.with_suffix(".png"), optimize=True)
+    fit_square(clean, size * 2).save(Path(str(stem) + "@2x.png"), optimize=True)
+    potrace_svg(clean, OUT / "svg" / "portraits" / (stem.name + ".svg"), size=size)
 
 
-def iter_cells(img: Image.Image, cols: int, rows: int, labels: list[str], *, face_ratio: float):
+def iter_cells(img: Image.Image, cols: int, rows: int, labels: list[str]):
+    """Yield full cells (icon + label); callers strip labels."""
     w, h = img.size
     for i, label in enumerate(labels):
         if not label:
@@ -312,14 +414,15 @@ def iter_cells(img: Image.Image, cols: int, rows: int, labels: list[str], *, fac
             break
         x0, y0 = int(c * w / cols), int(r * h / rows)
         x1, y1 = int((c + 1) * w / cols), int((r + 1) * h / rows)
-        # Inset slightly to avoid grid seams
-        inset_x = max(1, int((x1 - x0) * 0.02))
-        inset_y = max(1, int((y1 - y0) * 0.02))
-        cell = img.crop((x0 + inset_x, y0 + inset_y, x1 - inset_x, y1 - inset_y))
+        inset_x = max(2, int((x1 - x0) * 0.025))
+        inset_y = max(2, int((y1 - y0) * 0.025))
+        yield label, img.crop((x0 + inset_x, y0 + inset_y, x1 - inset_x, y1 - inset_y))
+
+
+def iter_portrait_faces(img: Image.Image, cols: int, rows: int, labels: list[str], face_ratio: float):
+    for label, cell in iter_cells(img, cols, rows, labels):
         face_h = max(8, int(cell.height * face_ratio))
-        # Also trim a little bottom padding above name
-        face = cell.crop((0, 0, cell.width, face_h))
-        yield label, face
+        yield label, cell.crop((0, 0, cell.width, face_h))
 
 
 def main() -> int:
@@ -330,23 +433,22 @@ def main() -> int:
 
     portraits_dir = OUT / "portraits"
     stickers_dir = OUT / "stickers"
-    portraits_dir.mkdir(parents=True, exist_ok=True)
-    stickers_dir.mkdir(parents=True, exist_ok=True)
-
-    # Clear old outputs so renamed/removed labels don't linger
-    for p in portraits_dir.glob("*.png"):
-        p.unlink()
-    for p in stickers_dir.glob("*.png"):
-        p.unlink()
+    svg_portraits = OUT / "svg" / "portraits"
+    svg_stickers = OUT / "svg" / "stickers"
+    for d in (portraits_dir, stickers_dir, svg_portraits, svg_stickers):
+        d.mkdir(parents=True, exist_ok=True)
+        for p in d.glob("*"):
+            if p.is_file():
+                p.unlink()
 
     portraits: list[dict] = []
     stickers: list[dict] = []
     name_to_slug: dict[str, str] = {}
 
     sheets = [
-        ("portraits-1.png", 7, 3, PORTRAIT_1, 0.72),
-        ("portraits-2.png", 7, 3, PORTRAIT_2, 0.72),
-        ("portraits-3.png", 3, 3, PORTRAIT_3, 0.70),
+        ("portraits-1.png", 7, 3, PORTRAIT_1, 0.74),
+        ("portraits-2.png", 7, 3, PORTRAIT_2, 0.74),
+        ("portraits-3.png", 3, 3, PORTRAIT_3, 0.72),
     ]
     for fname, cols, rows, labels, ratio in sheets:
         path = src / fname
@@ -354,14 +456,15 @@ def main() -> int:
             print(f"skip missing {fname}")
             continue
         img = Image.open(path)
-        for label, face in iter_cells(img, cols, rows, labels, face_ratio=ratio):
+        for label, face in iter_portrait_faces(img, cols, rows, labels, ratio):
             slug = slugify(label)
-            save_pair(face, portraits_dir / slug, size=64, thicken=1)
+            save_portrait(face, portraits_dir / slug, size=64, thicken=2)
             entry = {
                 "name": label if label != "Andre" else "André",
                 "slug": slug,
                 "file": f"assets/portraits/{slug}.png",
                 "picker": f"assets/portraits/{slug}@2x.png",
+                "svg": f"assets/svg/portraits/{slug}.svg",
             }
             portraits.append(entry)
             display = entry["name"]
@@ -372,9 +475,9 @@ def main() -> int:
     taco_path = src / "taco-stickers.png"
     if taco_path.exists():
         img = Image.open(taco_path)
-        for label, cell in iter_cells(img, 5, 4, TACO_STICKERS, face_ratio=1.0):
+        for label, cell in iter_cells(img, 5, 4, TACO_STICKERS):
             slug = slugify(label)
-            save_pair(cell, stickers_dir / slug, size=64, thicken=2)
+            save_color_sticker(cell, stickers_dir / slug)
             stickers.append(
                 {
                     "name": label,
@@ -382,6 +485,7 @@ def main() -> int:
                     "file": f"assets/stickers/{slug}.png",
                     "picker": f"assets/stickers/{slug}@2x.png",
                     "pack": "taco",
+                    "svg": f"assets/svg/stickers/{slug}.svg",
                 }
             )
         print(f"taco-stickers: {len(TACO_STICKERS)}")
@@ -389,9 +493,10 @@ def main() -> int:
     design_path = src / "design-stickers.png"
     if design_path.exists():
         img = Image.open(design_path)
-        for label, cell in iter_cells(img, 2, 2, DESIGN_STICKERS, face_ratio=1.0):
+        # Single horizontal row of four design icons
+        for label, cell in iter_cells(img, 4, 1, DESIGN_STICKERS):
             slug = slugify(label)
-            save_pair(cell, stickers_dir / slug, size=64, thicken=2)
+            save_color_sticker(cell, stickers_dir / slug)
             stickers.append(
                 {
                     "name": label,
@@ -399,6 +504,7 @@ def main() -> int:
                     "file": f"assets/stickers/{slug}.png",
                     "picker": f"assets/stickers/{slug}@2x.png",
                     "pack": "design",
+                    "svg": f"assets/svg/stickers/{slug}.svg",
                 }
             )
         print(f"design-stickers: {len(DESIGN_STICKERS)}")
