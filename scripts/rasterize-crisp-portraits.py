@@ -79,22 +79,24 @@ def paint_svg(text: str) -> np.ndarray:
     return canvas
 
 
-def content_crop(arr: np.ndarray) -> np.ndarray:
+def content_crop(arr: np.ndarray, pad: int = 1) -> np.ndarray:
     alpha = arr[..., 3] > 0
     if not alpha.any():
         return arr
     ys, xs = np.where(alpha)
-    y0, y1 = max(0, int(ys.min()) - 1), min(arr.shape[0], int(ys.max()) + 2)
-    x0, x1 = max(0, int(xs.min()) - 1), min(arr.shape[1], int(xs.max()) + 2)
+    y0, y1 = max(0, int(ys.min()) - pad), min(arr.shape[0], int(ys.max()) + 1 + pad)
+    x0, x1 = max(0, int(xs.min()) - pad), min(arr.shape[1], int(xs.max()) + 1 + pad)
     return arr[y0:y1, x0:x1]
 
 
-def fit_square(arr: np.ndarray, size: int) -> Image.Image:
+def fit_square(arr: np.ndarray, size: int, *, margin: float = 0.12) -> Image.Image:
+    """Letterbox into size×size with margin so faces aren't clipped at the edge."""
     im = Image.fromarray(arr, "RGBA")
     w, h = im.size
     if w == 0 or h == 0:
         return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = min(size / w, size / h)
+    inner = max(1, int(round(size * (1.0 - 2.0 * margin))))
+    scale = min(inner / w, inner / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
     resized = im.resize((nw, nh), Image.Resampling.NEAREST)
@@ -104,11 +106,22 @@ def fit_square(arr: np.ndarray, size: int) -> Image.Image:
 
 
 def rasterize_one(svg: Path, stem: str) -> None:
-    arr = content_crop(paint_svg(svg.read_text()))
-    opaque = float((arr[..., 3] > 0).mean()) if arr.size else 0.0
+    # Keep the SVG viewBox framing (designed margins). Only trim empty
+    # exterior if the viewBox is huge; always letterbox with margin so
+    # hair/chin aren't flush against the PNG edge in picker/stamps.
+    painted = paint_svg(svg.read_text())
+    opaque = float((painted[..., 3] > 0).mean()) if painted.size else 0.0
     if opaque < 0.005:
         raise ValueError(f"{svg.name}: no black ink painted")
-    im = fit_square(arr, 64)
+    # Light crop only when >35% of the canvas is empty border.
+    h, w = painted.shape[:2]
+    cropped = content_crop(painted, pad=max(4, min(h, w) // 20))
+    ch, cw = cropped.shape[:2]
+    if ch * cw < 0.65 * h * w:
+        arr = cropped
+    else:
+        arr = painted
+    im = fit_square(arr, 64, margin=0.10)
     PNG_DIR.mkdir(parents=True, exist_ok=True)
     im.save(PNG_DIR / f"{stem}.png", optimize=True)
     im.resize((128, 128), Image.Resampling.NEAREST).save(

@@ -823,7 +823,7 @@ async function maybeStampNamePortrait({ force = false } = {}) {
   try {
     await pasteAssetAsSelection(match.file, {
       label: `Portrait ${match.name}`,
-      maxSide: 40,
+      maxSide: 52,
       x: 4,
       y: 4,
       trackStickers: true,
@@ -847,8 +847,8 @@ function fillPackGrid(container, items, onPick) {
     const img = document.createElement("img");
     img.src = resolveAssetUrl(item.picker || item.file);
     img.alt = item.name;
-    img.width = 48;
-    img.height = 48;
+    img.width = 56;
+    img.height = 56;
     img.loading = "lazy";
     const label = document.createElement("span");
     label.textContent = item.name;
@@ -917,7 +917,7 @@ async function openPortraitsPicker() {
       try {
         await pasteAssetAsSelection(item.file, {
           label: `Portrait ${item.name}`,
-          maxSide: 48,
+          maxSide: 56,
           trackStickers: true,
         });
         setAppStatus(`Stamped ${item.name}`);

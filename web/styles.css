@@ -631,13 +631,15 @@ body {
 }
 
 .name-portrait {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   image-rendering: pixelated;
   border: 1px solid #000;
   background: #fff;
   object-fit: contain;
+  object-position: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* --- Gallery --- */
@@ -779,12 +781,12 @@ body {
 
 .pack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
-  max-height: min(50vh, 320px);
+  max-height: min(50vh, 360px);
   overflow: auto;
   margin-bottom: 10px;
-  padding: 2px;
+  padding: 4px;
 }
 
 .pack-card {
@@ -793,7 +795,7 @@ body {
   align-items: center;
   gap: 2px;
   margin: 0;
-  padding: 4px;
+  padding: 6px 4px;
   border-top: 2px solid #fff;
   border-left: 2px solid #fff;
   border-right: 2px solid #000;
@@ -804,15 +806,18 @@ body {
   font-weight: 700;
   cursor: pointer;
   image-rendering: pixelated;
+  overflow: visible;
 }
 
 .pack-card img {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
+  object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   background: #c0c0c0;
+  flex-shrink: 0;
 }
 
 .pack-card:hover,
