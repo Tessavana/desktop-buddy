@@ -859,7 +859,7 @@ function fillPackGrid(container, items, onPick, { preferSvg = false } = {}) {
     img.src = resolveAssetUrl(thumb);
     img.alt = item.name;
     img.width = 72;
-    img.height = 56;
+    img.height = 72;
     img.loading = "lazy";
     const label = document.createElement("span");
     label.textContent = item.name;

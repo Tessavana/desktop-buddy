@@ -161,24 +161,20 @@ def paint_svg(text: str) -> np.ndarray:
     return canvas
 
 
-# Wider than tall — buddy-canvas vibe; letterbox keeps full faces.
-OUT_W = 80
-OUT_H = 64
+# Max stamp size — keep SVG aspect (contain). Never cover-crop faces.
+OUT_MAX = 80
 
 
-def letterbox(arr: np.ndarray, out_w: int = OUT_W, out_h: int = OUT_H) -> Image.Image:
-    """Fit the FULL viewBox into the frame (contain). Never crop ink."""
+def fit_uncropped(arr: np.ndarray, max_side: int = OUT_MAX) -> Image.Image:
+    """Scale the FULL viewBox to fit max_side on the long edge. No crop, no cover."""
     im = Image.fromarray(arr, "RGBA")
     w, h = im.size
     if w == 0 or h == 0:
-        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-    scale = min(out_w / w, out_h / h)
+        return Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+    scale = min(max_side / w, max_side / h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
-    resized = im.resize((nw, nh), Image.Resampling.NEAREST)
-    canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-    canvas.paste(resized, ((out_w - nw) // 2, (out_h - nh) // 2), resized)
-    return canvas
+    return im.resize((nw, nh), Image.Resampling.NEAREST)
 
 
 def slug_for(title: str, filename_stem: str) -> str:
@@ -203,10 +199,10 @@ def rasterize_one(svg: Path, stem: str, title: str) -> dict:
     opaque = float((painted[..., 3] > 0).mean()) if painted.size else 0.0
     if opaque < 0.005:
         raise ValueError(f"{svg.name}: no black ink painted")
-    im = letterbox(painted, OUT_W, OUT_H)
+    im = fit_uncropped(painted, OUT_MAX)
     PNG_DIR.mkdir(parents=True, exist_ok=True)
     im.save(PNG_DIR / f"{stem}.png", optimize=True)
-    im.resize((OUT_W * 2, OUT_H * 2), Image.Resampling.NEAREST).save(
+    im.resize((im.width * 2, im.height * 2), Image.Resampling.NEAREST).save(
         PNG_DIR / f"{stem}@2x.png", optimize=True
     )
     dest_svg = SVG_DIR / f"{stem}.svg"
@@ -214,7 +210,7 @@ def rasterize_one(svg: Path, stem: str, title: str) -> dict:
     dest_svg.write_text(text)
     print(
         f"{stem}: opaque={opaque:.1%} viewBox={painted.shape[1]}x{painted.shape[0]} "
-        f"→ {OUT_W}x{OUT_H} letterbox from {svg.name} ({title})"
+        f"→ {im.width}x{im.height} uncropped from {svg.name} ({title})"
     )
     return {
         "name": title,

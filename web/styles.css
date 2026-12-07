@@ -673,11 +673,11 @@ body {
 
 .name-portrait {
   width: 40px;
-  height: 32px;
+  height: 40px;
   image-rendering: pixelated;
   border: 1px solid #000;
   background: #fff;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   cursor: pointer;
   flex-shrink: 0;
@@ -803,13 +803,12 @@ body {
   background: #fff;
 }
 
-/* Pack thumbs must keep a fixed square — do not inherit dialog img autosize,
-   which was collapsing/clipping portrait faces in the picker. */
+/* Pack thumbs: fixed slot, contain full face — never cover-crop. */
 .pack-dialog .pack-card img,
 .win-dialog .pack-card img {
   display: block;
   width: 72px;
-  height: 56px;
+  height: 72px;
   max-width: none;
   max-height: none;
   object-fit: contain;
@@ -865,12 +864,12 @@ body {
   cursor: pointer;
   image-rendering: pixelated;
   overflow: visible;
-  min-height: 72px;
+  min-height: 92px;
 }
 
 .pack-card img {
   width: 72px;
-  height: 56px;
+  height: 72px;
   max-width: none;
   max-height: none;
   object-fit: contain;
