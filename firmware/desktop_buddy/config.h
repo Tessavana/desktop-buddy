@@ -21,11 +21,11 @@
 #define TFT_ROTATION 3
 #define TFT_WIDTH    160
 #define TFT_HEIGHT   128
-// Classic Mac chrome around the drawing (title + bottom status).
-#define MAC_TITLE_H  12
-#define MAC_BOTTOM_H 14
+// Drawing view: no top title bar; slim bottom meta (name + date/time).
+#define MAC_TITLE_H  0
+#define MAC_BOTTOM_H 12
 #define MAC_BORDER   1
-// Image area height = panelH - title - bottom (see showDrawingAt).
+// Image area height = panelH - bottom (see showDrawingAt).
 #define CAPTION_H    (MAC_TITLE_H + MAC_BOTTOM_H)
 
 // --- Encoder ---

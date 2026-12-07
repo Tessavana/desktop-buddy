@@ -47,7 +47,7 @@ Until the GitHub repo is renamed to `drawn-to-taco`, Pages stays at `https://tes
 |---|---|
 | DOS connect | Wi-Fi join (SSID / MAC / Status) |
 | **Psst, Taco…** | Purple ↔ white flicker — something new arrived (no DOS chrome) |
-| Mac window | Drawing + bottom bar = **who made it** only |
+| Drawing view | Full image + bottom meta = **name + date/time** (empty name → Tessa) |
 | No drawings yet | Empty gallery |
 | Black | Powered off — press knob |
 
@@ -69,15 +69,23 @@ backend/cloudflare-worker   Upload / gallery / wipe / seed
 
 ### Pages URL → drawn-to-taco
 
-GitHub project Pages URLs follow the **repo name**. Rename once:
+GitHub project Pages URLs follow the **repo name**. Agent cannot rename (needs Tessavana GitHub auth). Do one of:
+
+**Option A — CLI (on your machine with `gh` logged in as Tessavana):**
 
 ```bash
-# from a machine with gh auth (or use GitHub → Settings → General → Repository name)
-gh repo rename drawn-to-taco --yes
+gh repo rename drawn-to-taco --repo Tessavana/desktop-buddy --yes
 ```
 
-Then hard-refresh https://tessavana.github.io/drawn-to-taco/  
-CORS already allows `https://tessavana.github.io` (all project paths).
+**Option B — GitHub Settings clicks:**
+
+1. Open https://github.com/Tessavana/desktop-buddy/settings  
+2. Under **General** → **Repository name**, change `desktop-buddy` → `drawn-to-taco`  
+3. Confirm **Rename**  
+4. Wait for Pages to redeploy (Actions → “Deploy upload site to GitHub Pages”), then hard-refresh  
+   https://tessavana.github.io/drawn-to-taco/
+
+CORS already allows `https://tessavana.github.io` (all project paths). No base-path change in `web/` — assets are relative.
 
 ### Worker
 

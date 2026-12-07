@@ -223,24 +223,22 @@ void paintMacAlert() {
   paintPsstAlert(true);
 }
 
-void drawMacTitleBar(const char* title) {
-  const int panelW = tft.width();
-  tft.fillRect(0, 0, panelW, MAC_TITLE_H, ST77XX_WHITE);
-  tft.drawFastHLine(0, MAC_TITLE_H - 1, panelW, ST77XX_BLACK);
-  // Close box
-  tft.drawRect(2, 2, 8, 8, ST77XX_BLACK);
-  // Stripes
-  for (int y = 2; y < MAC_TITLE_H - 2; y += 2) {
-    tft.drawFastHLine(12, y, panelW - 14, ST77XX_BLACK);
+void formatDateTimeParts(const String& iso, char* dateOut, size_t dateLen, char* timeOut, size_t timeLen) {
+  // Expect mostly "2026-12-04T19:42:12.866Z" — show MM/DD and HH:MM.
+  dateOut[0] = '\0';
+  timeOut[0] = '\0';
+  if (iso.length() >= 10) {
+    snprintf(dateOut, dateLen, "%c%c/%c%c",
+             iso.charAt(5), iso.charAt(6), iso.charAt(8), iso.charAt(9));
+  } else {
+    snprintf(dateOut, dateLen, "--/--");
   }
-  // Title chip
-  const int tw = (int)strlen(title) * 6 + 8;
-  const int tx = (panelW - tw) / 2;
-  tft.fillRect(tx, 1, tw, MAC_TITLE_H - 3, ST77XX_WHITE);
-  tft.setTextColor(ST77XX_BLACK);
-  tft.setTextSize(1);
-  tft.setCursor(tx + 4, 3);
-  tft.print(title);
+  if (iso.length() >= 16) {
+    snprintf(timeOut, timeLen, "%c%c:%c%c",
+             iso.charAt(11), iso.charAt(12), iso.charAt(14), iso.charAt(15));
+  } else {
+    snprintf(timeOut, timeLen, "--:--");
+  }
 }
 
 void drawMacBottomBar(int index) {
@@ -250,17 +248,22 @@ void drawMacBottomBar(int index) {
   tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_WHITE);
   tft.drawFastHLine(0, y0, panelW, ST77XX_BLACK);
 
-  // Meta: who made it only (no date/size/tech).
+  // Meta: who made it + date/time. Empty name → Tessa. No product title on chrome.
   String name = drawingNames[index];
-  if (name.isEmpty()) name = "someone";
-  if (name.length() > 24) {
-    name = name.substring(0, 23) + ".";
+  if (name.isEmpty()) name = "Tessa";
+  // Leave room for " MM/DD HH:MM" (~12 chars) on a 160px / size-1 row.
+  if (name.length() > 12) {
+    name = name.substring(0, 11) + ".";
   }
 
+  char dateBuf[8];
+  char timeBuf[8];
+  formatDateTimeParts(drawingUploaded[index], dateBuf, sizeof(dateBuf), timeBuf, sizeof(timeBuf));
+
   tft.setTextColor(ST77XX_BLACK);
-  tft.setTextSize(1);
-  tft.setCursor(2, y0 + 3);
-  tft.print(name);
+  tft.setTextSize(1);  // not too big
+  tft.setCursor(2, y0 + 2);
+  tft.printf("%s %s %s", name.c_str(), dateBuf, timeBuf);
 }
 
 void setState(UiState s, const String& detail = "") {
@@ -578,14 +581,14 @@ bool showDrawingAt(int index, int slideDir = 0) {
     return false;
   }
 
-  // Outer black hairline so the Mac window reads against any content.
-  tft.fillScreen(ST77XX_BLACK);
-  drawMacTitleBar("Drawn to Taco");
+  // Full-bleed image + slim bottom meta only (no top title / product name).
+  tft.fillScreen(ST77XX_WHITE);
+  const int imageY = 0;
 
   if (slideDir != 0) {
-    toiletPaperRoll(frame, viewW, viewH, slideDir, MAC_TITLE_H);
+    toiletPaperRoll(frame, viewW, viewH, slideDir, imageY);
   } else {
-    tft.drawRGBBitmap(0, MAC_TITLE_H, frame, viewW, viewH);
+    tft.drawRGBBitmap(0, imageY, frame, viewW, viewH);
   }
   free(frame);
 
