@@ -1,5 +1,5 @@
 // @ts-check
-/* global stroke_size:writable, airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, magnification:writable, tool_transparent_mode:writable */
+/* global stroke_size:writable, airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, pencil_size:writable, magnification:writable, tool_transparent_mode:writable */
 import { set_magnification } from "./functions.js";
 import { $G, E, make_canvas } from "./helpers.js";
 import { render_brush, replace_colors_with_swatch, stamp_brush_canvas } from "./image-manipulation.js";
@@ -329,6 +329,24 @@ const $choose_stroke_size = $Choose(
 	(size) => stroke_size === size
 ).addClass("choose-stroke-size");
 
+/** Pencil thickness options for the 160×128 buddy canvas. */
+const $choose_pencil_size = $Choose(
+	[1, 2, 3, 4, 6, 8],
+	(size, is_chosen, reuse_canvas) => {
+		const w = 39, h = 14, b = 5;
+		const cs_canvas = reuse_canvas(w, h);
+		const center_y = (h - size) / 2;
+		const style = getComputedStyle(cs_canvas);
+		cs_canvas.ctx.fillStyle = is_chosen ? style.getPropertyValue("--HilightText") : style.getPropertyValue("--WindowText");
+		cs_canvas.ctx.fillRect(b, ~~center_y, w - b * 2, size);
+		return cs_canvas;
+	},
+	(size) => {
+		pencil_size = size;
+	},
+	(size) => pencil_size === size
+).addClass("choose-pencil-size");
+
 const magnifications = [1, 2, 6, 8, 10];
 const $choose_magnification = $Choose(
 	magnifications,
@@ -419,6 +437,6 @@ const $choose_transparent_mode = $Choose(
 
 export {
 	$ChooseShapeStyle, $choose_airbrush_size, $choose_brush,
-	$choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode
+	$choose_eraser_size, $choose_magnification, $choose_pencil_size, $choose_stroke_size, $choose_transparent_mode
 };
 

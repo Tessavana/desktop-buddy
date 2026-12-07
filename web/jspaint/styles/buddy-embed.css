@@ -1,0 +1,22 @@
+/* Drawn to Taco embed: keep the 160×128 canvas fully visible — no scrollbars. */
+html,
+body {
+	overflow: hidden !important;
+}
+
+.canvas-area {
+	overflow: hidden !important;
+}
+
+/* Menubar is redundant inside the outer Win95 shell. */
+.menus,
+.menu-bar,
+#menu-bar {
+	display: none !important;
+}
+
+/* Slightly tighter status strip so tools + canvas + palette fit the iframe. */
+.status-area {
+	min-height: 0;
+	font-size: 11px;
+}

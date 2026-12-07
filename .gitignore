@@ -31,3 +31,4 @@ dist/
 # Local image dumps
 _uploads/
 *.rgb565
+scripts/__pycache__/

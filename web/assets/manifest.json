@@ -4,265 +4,309 @@
       "name": "Jeroen",
       "slug": "jeroen",
       "file": "assets/portraits/jeroen.png",
-      "picker": "assets/portraits/jeroen@2x.png"
+      "picker": "assets/portraits/jeroen@2x.png",
+      "svg": "assets/svg/portraits/jeroen.svg"
     },
     {
       "name": "Daphne",
       "slug": "daphne",
       "file": "assets/portraits/daphne.png",
-      "picker": "assets/portraits/daphne@2x.png"
+      "picker": "assets/portraits/daphne@2x.png",
+      "svg": "assets/svg/portraits/daphne.svg"
     },
     {
       "name": "Ronald",
       "slug": "ronald",
       "file": "assets/portraits/ronald.png",
-      "picker": "assets/portraits/ronald@2x.png"
+      "picker": "assets/portraits/ronald@2x.png",
+      "svg": "assets/svg/portraits/ronald.svg"
     },
     {
       "name": "Taco",
       "slug": "taco",
       "file": "assets/portraits/taco.png",
-      "picker": "assets/portraits/taco@2x.png"
+      "picker": "assets/portraits/taco@2x.png",
+      "svg": "assets/svg/portraits/taco.svg"
     },
     {
       "name": "Robert",
       "slug": "robert",
       "file": "assets/portraits/robert.png",
-      "picker": "assets/portraits/robert@2x.png"
+      "picker": "assets/portraits/robert@2x.png",
+      "svg": "assets/svg/portraits/robert.svg"
     },
     {
       "name": "Gabriel",
       "slug": "gabriel",
       "file": "assets/portraits/gabriel.png",
-      "picker": "assets/portraits/gabriel@2x.png"
+      "picker": "assets/portraits/gabriel@2x.png",
+      "svg": "assets/svg/portraits/gabriel.svg"
     },
     {
       "name": "Silvy",
       "slug": "silvy",
       "file": "assets/portraits/silvy.png",
-      "picker": "assets/portraits/silvy@2x.png"
+      "picker": "assets/portraits/silvy@2x.png",
+      "svg": "assets/svg/portraits/silvy.svg"
     },
     {
       "name": "Sophie",
       "slug": "sophie",
       "file": "assets/portraits/sophie.png",
-      "picker": "assets/portraits/sophie@2x.png"
+      "picker": "assets/portraits/sophie@2x.png",
+      "svg": "assets/svg/portraits/sophie.svg"
     },
     {
       "name": "Rodolfo",
       "slug": "rodolfo",
       "file": "assets/portraits/rodolfo.png",
-      "picker": "assets/portraits/rodolfo@2x.png"
+      "picker": "assets/portraits/rodolfo@2x.png",
+      "svg": "assets/svg/portraits/rodolfo.svg"
     },
     {
       "name": "Joris",
       "slug": "joris",
       "file": "assets/portraits/joris.png",
-      "picker": "assets/portraits/joris@2x.png"
+      "picker": "assets/portraits/joris@2x.png",
+      "svg": "assets/svg/portraits/joris.svg"
     },
     {
       "name": "Randy",
       "slug": "randy",
       "file": "assets/portraits/randy.png",
-      "picker": "assets/portraits/randy@2x.png"
+      "picker": "assets/portraits/randy@2x.png",
+      "svg": "assets/svg/portraits/randy.svg"
     },
     {
       "name": "Elisabet",
       "slug": "elisabet",
       "file": "assets/portraits/elisabet.png",
-      "picker": "assets/portraits/elisabet@2x.png"
+      "picker": "assets/portraits/elisabet@2x.png",
+      "svg": "assets/svg/portraits/elisabet.svg"
     },
     {
       "name": "Sanne",
       "slug": "sanne",
       "file": "assets/portraits/sanne.png",
-      "picker": "assets/portraits/sanne@2x.png"
+      "picker": "assets/portraits/sanne@2x.png",
+      "svg": "assets/svg/portraits/sanne.svg"
     },
     {
       "name": "Baptiste",
       "slug": "baptiste",
       "file": "assets/portraits/baptiste.png",
-      "picker": "assets/portraits/baptiste@2x.png"
+      "picker": "assets/portraits/baptiste@2x.png",
+      "svg": "assets/svg/portraits/baptiste.svg"
     },
     {
       "name": "Remy",
       "slug": "remy",
       "file": "assets/portraits/remy.png",
-      "picker": "assets/portraits/remy@2x.png"
+      "picker": "assets/portraits/remy@2x.png",
+      "svg": "assets/svg/portraits/remy.svg"
     },
     {
       "name": "Teun",
       "slug": "teun",
       "file": "assets/portraits/teun.png",
-      "picker": "assets/portraits/teun@2x.png"
+      "picker": "assets/portraits/teun@2x.png",
+      "svg": "assets/svg/portraits/teun.svg"
     },
     {
       "name": "Julia",
       "slug": "julia",
       "file": "assets/portraits/julia.png",
-      "picker": "assets/portraits/julia@2x.png"
+      "picker": "assets/portraits/julia@2x.png",
+      "svg": "assets/svg/portraits/julia.svg"
     },
     {
       "name": "Sander",
       "slug": "sander",
       "file": "assets/portraits/sander.png",
-      "picker": "assets/portraits/sander@2x.png"
+      "picker": "assets/portraits/sander@2x.png",
+      "svg": "assets/svg/portraits/sander.svg"
     },
     {
       "name": "Ryan",
       "slug": "ryan",
       "file": "assets/portraits/ryan.png",
-      "picker": "assets/portraits/ryan@2x.png"
+      "picker": "assets/portraits/ryan@2x.png",
+      "svg": "assets/svg/portraits/ryan.svg"
     },
     {
       "name": "Bino",
       "slug": "bino",
       "file": "assets/portraits/bino.png",
-      "picker": "assets/portraits/bino@2x.png"
+      "picker": "assets/portraits/bino@2x.png",
+      "svg": "assets/svg/portraits/bino.svg"
     },
     {
       "name": "Frank",
       "slug": "frank",
       "file": "assets/portraits/frank.png",
-      "picker": "assets/portraits/frank@2x.png"
+      "picker": "assets/portraits/frank@2x.png",
+      "svg": "assets/svg/portraits/frank.svg"
     },
     {
       "name": "Debora",
       "slug": "debora",
       "file": "assets/portraits/debora.png",
-      "picker": "assets/portraits/debora@2x.png"
+      "picker": "assets/portraits/debora@2x.png",
+      "svg": "assets/svg/portraits/debora.svg"
     },
     {
       "name": "Korine",
       "slug": "korine",
       "file": "assets/portraits/korine.png",
-      "picker": "assets/portraits/korine@2x.png"
+      "picker": "assets/portraits/korine@2x.png",
+      "svg": "assets/svg/portraits/korine.svg"
     },
     {
       "name": "Sitore",
       "slug": "sitore",
       "file": "assets/portraits/sitore.png",
-      "picker": "assets/portraits/sitore@2x.png"
+      "picker": "assets/portraits/sitore@2x.png",
+      "svg": "assets/svg/portraits/sitore.svg"
     },
     {
       "name": "Sandra",
       "slug": "sandra",
       "file": "assets/portraits/sandra.png",
-      "picker": "assets/portraits/sandra@2x.png"
+      "picker": "assets/portraits/sandra@2x.png",
+      "svg": "assets/svg/portraits/sandra.svg"
     },
     {
       "name": "Tessa",
       "slug": "tessa",
       "file": "assets/portraits/tessa.png",
-      "picker": "assets/portraits/tessa@2x.png"
+      "picker": "assets/portraits/tessa@2x.png",
+      "svg": "assets/svg/portraits/tessa.svg"
     },
     {
       "name": "Erik",
       "slug": "erik",
       "file": "assets/portraits/erik.png",
-      "picker": "assets/portraits/erik@2x.png"
+      "picker": "assets/portraits/erik@2x.png",
+      "svg": "assets/svg/portraits/erik.svg"
     },
     {
       "name": "Maur",
       "slug": "maur",
       "file": "assets/portraits/maur.png",
-      "picker": "assets/portraits/maur@2x.png"
+      "picker": "assets/portraits/maur@2x.png",
+      "svg": "assets/svg/portraits/maur.svg"
     },
     {
       "name": "Nicolas",
       "slug": "nicolas",
       "file": "assets/portraits/nicolas.png",
-      "picker": "assets/portraits/nicolas@2x.png"
+      "picker": "assets/portraits/nicolas@2x.png",
+      "svg": "assets/svg/portraits/nicolas.svg"
     },
     {
       "name": "Gerbrand",
       "slug": "gerbrand",
       "file": "assets/portraits/gerbrand.png",
-      "picker": "assets/portraits/gerbrand@2x.png"
+      "picker": "assets/portraits/gerbrand@2x.png",
+      "svg": "assets/svg/portraits/gerbrand.svg"
     },
     {
       "name": "Andr\u00e9",
       "slug": "andre",
       "file": "assets/portraits/andre.png",
-      "picker": "assets/portraits/andre@2x.png"
+      "picker": "assets/portraits/andre@2x.png",
+      "svg": "assets/svg/portraits/andre.svg"
     },
     {
       "name": "Lennie",
       "slug": "lennie",
       "file": "assets/portraits/lennie.png",
-      "picker": "assets/portraits/lennie@2x.png"
+      "picker": "assets/portraits/lennie@2x.png",
+      "svg": "assets/svg/portraits/lennie.svg"
     },
     {
       "name": "Glenda",
       "slug": "glenda",
       "file": "assets/portraits/glenda.png",
-      "picker": "assets/portraits/glenda@2x.png"
+      "picker": "assets/portraits/glenda@2x.png",
+      "svg": "assets/svg/portraits/glenda.svg"
     },
     {
       "name": "Riti",
       "slug": "riti",
       "file": "assets/portraits/riti.png",
-      "picker": "assets/portraits/riti@2x.png"
+      "picker": "assets/portraits/riti@2x.png",
+      "svg": "assets/svg/portraits/riti.svg"
     },
     {
       "name": "Stephen-Ed",
       "slug": "stephen-ed",
       "file": "assets/portraits/stephen-ed.png",
-      "picker": "assets/portraits/stephen-ed@2x.png"
+      "picker": "assets/portraits/stephen-ed@2x.png",
+      "svg": "assets/svg/portraits/stephen-ed.svg"
     },
     {
       "name": "Eric",
       "slug": "eric",
       "file": "assets/portraits/eric.png",
-      "picker": "assets/portraits/eric@2x.png"
+      "picker": "assets/portraits/eric@2x.png",
+      "svg": "assets/svg/portraits/eric.svg"
     },
     {
       "name": "Alicia",
       "slug": "alicia",
       "file": "assets/portraits/alicia.png",
-      "picker": "assets/portraits/alicia@2x.png"
+      "picker": "assets/portraits/alicia@2x.png",
+      "svg": "assets/svg/portraits/alicia.svg"
     },
     {
       "name": "Jan-Geert",
       "slug": "jan-geert",
       "file": "assets/portraits/jan-geert.png",
-      "picker": "assets/portraits/jan-geert@2x.png"
+      "picker": "assets/portraits/jan-geert@2x.png",
+      "svg": "assets/svg/portraits/jan-geert.svg"
     },
     {
       "name": "Manuel",
       "slug": "manuel",
       "file": "assets/portraits/manuel.png",
-      "picker": "assets/portraits/manuel@2x.png"
+      "picker": "assets/portraits/manuel@2x.png",
+      "svg": "assets/svg/portraits/manuel.svg"
     },
     {
       "name": "Isabelle",
       "slug": "isabelle",
       "file": "assets/portraits/isabelle.png",
-      "picker": "assets/portraits/isabelle@2x.png"
+      "picker": "assets/portraits/isabelle@2x.png",
+      "svg": "assets/svg/portraits/isabelle.svg"
     },
     {
       "name": "Marine",
       "slug": "marine",
       "file": "assets/portraits/marine.png",
-      "picker": "assets/portraits/marine@2x.png"
+      "picker": "assets/portraits/marine@2x.png",
+      "svg": "assets/svg/portraits/marine.svg"
     },
     {
       "name": "Willemijn",
       "slug": "willemijn",
       "file": "assets/portraits/willemijn.png",
-      "picker": "assets/portraits/willemijn@2x.png"
+      "picker": "assets/portraits/willemijn@2x.png",
+      "svg": "assets/svg/portraits/willemijn.svg"
     },
     {
       "name": "Malena",
       "slug": "malena",
       "file": "assets/portraits/malena.png",
-      "picker": "assets/portraits/malena@2x.png"
+      "picker": "assets/portraits/malena@2x.png",
+      "svg": "assets/svg/portraits/malena.svg"
     },
     {
       "name": "Srushti",
       "slug": "srushti",
       "file": "assets/portraits/srushti.png",
-      "picker": "assets/portraits/srushti@2x.png"
+      "picker": "assets/portraits/srushti@2x.png",
+      "svg": "assets/svg/portraits/srushti.svg"
     }
   ],
   "stickers": [
@@ -271,168 +315,192 @@
       "slug": "coffee",
       "file": "assets/stickers/coffee.png",
       "picker": "assets/stickers/coffee@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/coffee.svg"
     },
     {
       "name": "Coffee?",
       "slug": "coffee-q",
       "file": "assets/stickers/coffee-q.png",
       "picker": "assets/stickers/coffee-q@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/coffee-q.svg"
     },
     {
       "name": "Heart",
       "slug": "heart",
       "file": "assets/stickers/heart.png",
       "picker": "assets/stickers/heart@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/heart.svg"
     },
     {
       "name": "Thanks Taco",
       "slug": "thanks-taco",
       "file": "assets/stickers/thanks-taco.png",
       "picker": "assets/stickers/thanks-taco@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/thanks-taco.svg"
     },
     {
       "name": "Ping Pong",
       "slug": "ping-pong",
       "file": "assets/stickers/ping-pong.png",
       "picker": "assets/stickers/ping-pong@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/ping-pong.svg"
     },
     {
       "name": "Note",
       "slug": "note",
       "file": "assets/stickers/note.png",
       "picker": "assets/stickers/note@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/note.svg"
     },
     {
       "name": "Taco",
       "slug": "taco",
       "file": "assets/stickers/taco.png",
       "picker": "assets/stickers/taco@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/taco.svg"
     },
     {
       "name": "Computer",
       "slug": "computer",
       "file": "assets/stickers/computer.png",
       "picker": "assets/stickers/computer@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/computer.svg"
     },
     {
       "name": "Lunch",
       "slug": "lunch",
       "file": "assets/stickers/lunch.png",
       "picker": "assets/stickers/lunch@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/lunch.svg"
     },
     {
       "name": "Table Football",
       "slug": "table-football",
       "file": "assets/stickers/table-football.png",
       "picker": "assets/stickers/table-football@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/table-football.svg"
     },
     {
       "name": "Sketchbook",
       "slug": "sketchbook",
       "file": "assets/stickers/sketchbook.png",
       "picker": "assets/stickers/sketchbook@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/sketchbook.svg"
     },
     {
       "name": "Plant",
       "slug": "plant",
       "file": "assets/stickers/plant.png",
       "picker": "assets/stickers/plant@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/plant.svg"
     },
     {
       "name": "Christmas Tree",
       "slug": "christmas-tree",
       "file": "assets/stickers/christmas-tree.png",
       "picker": "assets/stickers/christmas-tree@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/christmas-tree.svg"
     },
     {
       "name": "Office",
       "slug": "office",
       "file": "assets/stickers/office.png",
       "picker": "assets/stickers/office@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/office.svg"
     },
     {
       "name": "AH Walk",
       "slug": "ah-walk",
       "file": "assets/stickers/ah-walk.png",
       "picker": "assets/stickers/ah-walk@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/ah-walk.svg"
     },
     {
       "name": "Pinterest",
       "slug": "pinterest",
       "file": "assets/stickers/pinterest.png",
       "picker": "assets/stickers/pinterest@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/pinterest.svg"
     },
     {
       "name": "Rhino",
       "slug": "rhino",
       "file": "assets/stickers/rhino.png",
       "picker": "assets/stickers/rhino@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/rhino.svg"
     },
     {
       "name": "CAD",
       "slug": "cad",
       "file": "assets/stickers/cad.png",
       "picker": "assets/stickers/cad@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/cad.svg"
     },
     {
       "name": "Design",
       "slug": "design",
       "file": "assets/stickers/design.png",
       "picker": "assets/stickers/design@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/design.svg"
     },
     {
       "name": "Star",
       "slug": "star",
       "file": "assets/stickers/star.png",
       "picker": "assets/stickers/star@2x.png",
-      "pack": "taco"
+      "pack": "taco",
+      "svg": "assets/svg/stickers/star.svg"
     },
     {
       "name": "3D Printer",
       "slug": "3d-printer",
       "file": "assets/stickers/3d-printer.png",
       "picker": "assets/stickers/3d-printer@2x.png",
-      "pack": "design"
+      "pack": "design",
+      "svg": "assets/svg/stickers/3d-printer.svg"
     },
     {
       "name": "Prototyping",
       "slug": "prototyping",
       "file": "assets/stickers/prototyping.png",
       "picker": "assets/stickers/prototyping@2x.png",
-      "pack": "design"
+      "pack": "design",
+      "svg": "assets/svg/stickers/prototyping.svg"
     },
     {
       "name": "Sketching",
       "slug": "sketching",
       "file": "assets/stickers/sketching.png",
       "picker": "assets/stickers/sketching@2x.png",
-      "pack": "design"
+      "pack": "design",
+      "svg": "assets/svg/stickers/sketching.svg"
     },
     {
       "name": "Materials",
       "slug": "materials",
       "file": "assets/stickers/materials.png",
       "picker": "assets/stickers/materials@2x.png",
-      "pack": "design"
+      "pack": "design",
+      "svg": "assets/svg/stickers/materials.svg"
     }
   ],
   "nameToSlug": {
@@ -466,17 +534,17 @@
     "maur": "maur",
     "nicolas": "nicolas",
     "gerbrand": "gerbrand",
-    "andr\u00e9": "andre",
     "andre": "andre",
+    "andr\u00e9": "andre",
     "lennie": "lennie",
     "glenda": "glenda",
     "riti": "riti",
-    "stephen-ed": "stephen-ed",
     "stephen ed": "stephen-ed",
+    "stephen-ed": "stephen-ed",
     "eric": "eric",
     "alicia": "alicia",
-    "jan-geert": "jan-geert",
     "jan geert": "jan-geert",
+    "jan-geert": "jan-geert",
     "manuel": "manuel",
     "isabelle": "isabelle",
     "marine": "marine",
