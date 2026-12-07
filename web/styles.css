@@ -9,7 +9,12 @@
   --win-dark: #404040;
   --win-select: #000080;
   --win-select-text: #ffffff;
+  /* Physical buddy opening (mm) — wider than the 160×128 TFT. */
   --bezel-aspect: 33.4 / 25.9;
+  /* Extra L/R casing around the screen so the preview matches the real bezel. */
+  --bezel-pad-x: 16px;
+  --bezel-pad-top: 8px;
+  --bezel-pad-bottom: 14px;
   --font-ui: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Segoe UI", Geneva, sans-serif;
   /* Tall enough for 160×128 @ 3× + tools + palette without iframe scrollbars */
   --paint-stage-h: 560px;
@@ -523,7 +528,7 @@ body {
 .desk-scene {
   position: relative;
   display: grid;
-  grid-template-columns: 28px 1fr 28px;
+  grid-template-columns: 22px 1fr 22px;
   align-items: end;
   gap: 4px;
   background:
@@ -532,8 +537,8 @@ body {
   border-left: 2px solid var(--win-shadow);
   border-right: 2px solid #fff;
   border-bottom: 2px solid #fff;
-  padding: 10px 6px 8px;
-  min-height: 158px;
+  padding: 10px 4px 8px;
+  min-height: 168px;
   margin-bottom: 8px;
 }
 
@@ -548,12 +553,14 @@ body {
 .crt-bezel {
   position: relative;
   width: 100%;
-  max-width: 148px;
-  aspect-ratio: 5 / 4;
+  max-width: 176px;
+  aspect-ratio: var(--bezel-aspect);
   background: linear-gradient(180deg, #e8dcc8 0%, #d4c4a8 55%, #c4b090 100%);
   border: 2px solid #1a1a1a;
   border-radius: 4px 4px 2px 2px;
-  padding: 7px 8px 14px;
+  /* Wider L/R padding = more casing around the 160×128 screen. */
+  padding: var(--bezel-pad-top) var(--bezel-pad-x) var(--bezel-pad-bottom);
+  box-sizing: border-box;
   box-shadow:
     inset 1px 1px 0 #f5eedc,
     inset -1px -1px 0 #8a7a60;
@@ -565,11 +572,14 @@ body {
 #deskPreview {
   width: 100%;
   height: auto;
+  max-height: 100%;
   aspect-ratio: 160 / 128;
+  object-fit: contain;
   image-rendering: pixelated;
   background: #fff;
   border: 2px solid #111;
   display: block;
+  flex: 0 1 auto;
 }
 
 .crt-power-led {
@@ -780,11 +790,14 @@ body {
 }
 
 .bezel-preview {
-  width: min(100%, 420px);
+  width: min(100%, 440px);
   aspect-ratio: var(--bezel-aspect);
   margin: 0 auto;
   border: 2px solid #000;
-  background: #000;
+  background: #1a1a1a;
+  /* Match desk CRT: extra horizontal casing around the drawing. */
+  padding: 3% 7%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1015,7 +1028,12 @@ body {
   }
 
   .desk-scene {
-    grid-template-columns: 18px 1fr 18px;
-    min-height: 140px;
+    grid-template-columns: 14px 1fr 14px;
+    min-height: 150px;
+  }
+
+  .crt-bezel {
+    max-width: 160px;
+    --bezel-pad-x: 14px;
   }
 }
