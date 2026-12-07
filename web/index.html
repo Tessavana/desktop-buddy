@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Drawn to Taco</title>
   <meta name="theme-color" content="#c0c0c0" />
-  <link rel="stylesheet" href="styles.css?v=portrait-frame3" />
+  <link rel="stylesheet" href="styles.css?v=artist-portraits1" />
 </head>
 <body>
   <div class="win-desktop">
@@ -69,6 +69,13 @@
                 <small>Start with a blank canvas</small>
               </span>
             </button>
+            <button type="button" class="mode-btn mode-btn-sub" data-mode="portraits" role="option" aria-selected="false" aria-description="Category under I’m an artist">
+              <img class="mode-icon" src="assets/portraits/tessa@2x.png" alt="" width="40" height="40" decoding="async" />
+              <span class="mode-copy">
+                <strong>Portraits</strong>
+                <small>Stamp a colleague</small>
+              </span>
+            </button>
           </div>
         </aside>
 
@@ -92,7 +99,6 @@
           <div class="paint-toolbar">
             <button id="undoBtn" type="button" class="win-btn">Undo</button>
             <button id="clearCanvas" type="button" class="win-btn">Reset mode</button>
-            <button id="portraitsBtn" type="button" class="win-btn">Portraits</button>
             <p id="status" role="status"></p>
           </div>
         </section>
@@ -103,8 +109,8 @@
               <span class="win-title-text">Taco’s clip art</span>
             </div>
             <div class="clip-body">
-              <div id="clipGrid" class="clip-grid" aria-label="Clip art stickers"></div>
-              <p class="clip-hint">Click to place as a selection — drag to move, Delete/Backspace to remove</p>
+              <div id="clipGrid" class="clip-grid" tabindex="0" aria-label="Clip art stickers (scrollable)"></div>
+              <p class="clip-hint">Scroll for more · click to place — drag to move, Delete to remove</p>
               <button type="button" id="clearStickersToolbar" class="win-btn" style="width:100%;margin-top:6px">Clear stickers</button>
             </div>
           </div>

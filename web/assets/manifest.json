@@ -15,25 +15,11 @@
       "svg": "assets/svg/portraits/alinda.svg"
     },
     {
-      "name": "Andr\u00e9",
-      "slug": "andre",
-      "file": "assets/portraits/andre.png",
-      "picker": "assets/portraits/andre@2x.png",
-      "svg": "assets/svg/portraits/andre.svg"
-    },
-    {
-      "name": "Baptiste Sen\u00e9",
+      "name": "Baptiste Sen",
       "slug": "baptiste",
       "file": "assets/portraits/baptiste.png",
       "picker": "assets/portraits/baptiste@2x.png",
       "svg": "assets/svg/portraits/baptiste.svg"
-    },
-    {
-      "name": "Bino",
-      "slug": "bino",
-      "file": "assets/portraits/bino.png",
-      "picker": "assets/portraits/bino@2x.png",
-      "svg": "assets/svg/portraits/bino.svg"
     },
     {
       "name": "Chiapei Lai",
@@ -55,13 +41,6 @@
       "file": "assets/portraits/daphne.png",
       "picker": "assets/portraits/daphne@2x.png",
       "svg": "assets/svg/portraits/daphne.svg"
-    },
-    {
-      "name": "Debora",
-      "slug": "debora",
-      "file": "assets/portraits/debora.png",
-      "picker": "assets/portraits/debora@2x.png",
-      "svg": "assets/svg/portraits/debora.svg"
     },
     {
       "name": "Elisabet Calabuig",
@@ -97,20 +76,6 @@
       "file": "assets/portraits/gabriel.png",
       "picker": "assets/portraits/gabriel@2x.png",
       "svg": "assets/svg/portraits/gabriel.svg"
-    },
-    {
-      "name": "Gerbrand",
-      "slug": "gerbrand",
-      "file": "assets/portraits/gerbrand.png",
-      "picker": "assets/portraits/gerbrand@2x.png",
-      "svg": "assets/svg/portraits/gerbrand.svg"
-    },
-    {
-      "name": "Glenda",
-      "slug": "glenda",
-      "file": "assets/portraits/glenda.png",
-      "picker": "assets/portraits/glenda@2x.png",
-      "svg": "assets/svg/portraits/glenda.svg"
     },
     {
       "name": "Ingeborg van den Hurk",
@@ -155,25 +120,18 @@
       "svg": "assets/svg/portraits/joris.svg"
     },
     {
-      "name": "J\u00falia Rodr\u00edguez",
+      "name": "Julia Rodr\u00edguez",
       "slug": "julia-rodriguez",
       "file": "assets/portraits/julia-rodriguez.png",
       "picker": "assets/portraits/julia-rodriguez@2x.png",
       "svg": "assets/svg/portraits/julia-rodriguez.svg"
     },
     {
-      "name": "Karin D\u00fclker",
+      "name": "Karin D\u00f6lker",
       "slug": "karin",
       "file": "assets/portraits/karin.png",
       "picker": "assets/portraits/karin@2x.png",
       "svg": "assets/svg/portraits/karin.svg"
-    },
-    {
-      "name": "Korine",
-      "slug": "korine",
-      "file": "assets/portraits/korine.png",
-      "picker": "assets/portraits/korine@2x.png",
-      "svg": "assets/svg/portraits/korine.svg"
     },
     {
       "name": "Lennie van der Velden",
@@ -204,14 +162,7 @@
       "svg": "assets/svg/portraits/marine.svg"
     },
     {
-      "name": "Maur",
-      "slug": "maur",
-      "file": "assets/portraits/maur.png",
-      "picker": "assets/portraits/maur@2x.png",
-      "svg": "assets/svg/portraits/maur.svg"
-    },
-    {
-      "name": "Monique Smets-Marcelis",
+      "name": "Monique Smets Marcelis",
       "slug": "monique",
       "file": "assets/portraits/monique.png",
       "picker": "assets/portraits/monique@2x.png",
@@ -260,13 +211,6 @@
       "svg": "assets/svg/portraits/rina.svg"
     },
     {
-      "name": "Riti",
-      "slug": "riti",
-      "file": "assets/portraits/riti.png",
-      "picker": "assets/portraits/riti@2x.png",
-      "svg": "assets/svg/portraits/riti.svg"
-    },
-    {
       "name": "Robert Fienieg",
       "slug": "robert",
       "file": "assets/portraits/robert.png",
@@ -288,25 +232,11 @@
       "svg": "assets/svg/portraits/ronald.svg"
     },
     {
-      "name": "Ryan",
-      "slug": "ryan",
-      "file": "assets/portraits/ryan.png",
-      "picker": "assets/portraits/ryan@2x.png",
-      "svg": "assets/svg/portraits/ryan.svg"
-    },
-    {
       "name": "Sander Dirks",
       "slug": "sander",
       "file": "assets/portraits/sander.png",
       "picker": "assets/portraits/sander@2x.png",
       "svg": "assets/svg/portraits/sander.svg"
-    },
-    {
-      "name": "Sandra",
-      "slug": "sandra",
-      "file": "assets/portraits/sandra.png",
-      "picker": "assets/portraits/sandra@2x.png",
-      "svg": "assets/svg/portraits/sandra.svg"
     },
     {
       "name": "Sanne Wortelboer",
@@ -330,13 +260,6 @@
       "svg": "assets/svg/portraits/silvy.svg"
     },
     {
-      "name": "Sitore",
-      "slug": "sitore",
-      "file": "assets/portraits/sitore.png",
-      "picker": "assets/portraits/sitore@2x.png",
-      "svg": "assets/svg/portraits/sitore.svg"
-    },
-    {
       "name": "Sjoerd Hoyinck",
       "slug": "sjoerd",
       "file": "assets/portraits/sjoerd.png",
@@ -356,13 +279,6 @@
       "file": "assets/portraits/srushti.png",
       "picker": "assets/portraits/srushti@2x.png",
       "svg": "assets/svg/portraits/srushti.svg"
-    },
-    {
-      "name": "Stephen-Ed",
-      "slug": "stephen-ed",
-      "file": "assets/portraits/stephen-ed.png",
-      "picker": "assets/portraits/stephen-ed@2x.png",
-      "svg": "assets/svg/portraits/stephen-ed.svg"
     },
     {
       "name": "Taco Dietvorst",
@@ -748,6 +664,11 @@
     "andre": "andre",
     "glenda": "glenda",
     "riti": "riti",
-    "stephen-ed": "stephen-ed"
+    "stephen-ed": "stephen-ed",
+    "baptiste sen": "baptiste",
+    "julia rodriguez": "julia-rodriguez",
+    "julia": "julia-rodriguez",
+    "karin dolker": "karin",
+    "monique smets marcelis": "monique"
   }
 }

@@ -343,6 +343,27 @@ body {
   background: #e8e8ff;
 }
 
+/* Category under “I’m an artist” */
+.mode-btn-sub {
+  margin-left: 18px;
+  width: calc(100% - 18px);
+  padding: 6px 8px;
+  background: #ececec;
+}
+
+.mode-btn-sub .mode-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.mode-btn-sub .mode-copy strong {
+  font-size: 11px;
+}
+
+.mode-btn-sub .mode-copy small {
+  font-size: 9px;
+}
+
 /* --- Paint column --- */
 .paint-panel {
   min-width: 0;
@@ -427,15 +448,35 @@ body {
   flex: 0 0 auto;
 }
 
+.clip-window {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(52vh, 420px);
+}
+
 .clip-body,
 .desk-body {
   padding: 8px;
+}
+
+.clip-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
 }
 
 .clip-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  max-height: min(38vh, 280px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 2px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .clip-card {

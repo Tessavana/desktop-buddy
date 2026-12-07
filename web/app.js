@@ -41,6 +41,14 @@ const MODES = {
     label: "I’m an artist",
     pasteStickers: [],
   },
+  /** Category under “I’m an artist” — blank canvas + portrait stamp picker. */
+  portraits: {
+    id: "portraits",
+    title: "Taco’s Paint — Portraits",
+    label: "Portraits",
+    pasteStickers: [],
+    openPortraits: true,
+  },
 };
 
 const CLIP_ART = [
@@ -66,7 +74,6 @@ const paintFrame = document.getElementById("jspaint");
 const paintShell = document.querySelector(".paint-shell");
 const paintTitle = document.getElementById("paintTitle");
 const namePortrait = document.getElementById("namePortrait");
-const portraitsBtn = document.getElementById("portraitsBtn");
 const portraitsDialog = document.getElementById("portraitsDialog");
 const stickersDialog = document.getElementById("stickersDialog");
 const portraitsGrid = document.getElementById("portraitsGrid");
@@ -858,10 +865,22 @@ function fillPackGrid(container, items, onPick) {
   }
 }
 
-function fillClipArtGrid() {
+async function fillClipArtGrid() {
   if (!clipGrid) return;
   clipGrid.replaceChildren();
-  for (const item of CLIP_ART) {
+
+  /** Full sticker pack in a scrollable list; fall back to curated CLIP_ART. */
+  let items = CLIP_ART;
+  try {
+    const man = await loadAssetManifest();
+    if (Array.isArray(man.stickers) && man.stickers.length) {
+      items = man.stickers;
+    }
+  } catch (err) {
+    console.warn("clip art: using built-in list", err);
+  }
+
+  for (const item of items) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "clip-card";
@@ -880,7 +899,7 @@ function fillClipArtGrid() {
         const canvas = getMainCanvas();
         const jitterX = Math.floor(Math.random() * 20) - 10;
         const jitterY = Math.floor(Math.random() * 16) - 8;
-        const maxSide = 52;
+        const maxSide = item.pack === "design" ? 56 : 52;
         const dw = maxSide;
         const x = canvas ? Math.floor((canvas.width - dw) / 2) + jitterX : undefined;
         const y = canvas ? Math.floor((canvas.height - dw) / 2) + jitterY : undefined;
@@ -899,15 +918,6 @@ function fillClipArtGrid() {
     });
     clipGrid.appendChild(btn);
   }
-
-  // Extra row control: open full sticker pack
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "clip-card";
-  more.title = "More stickers";
-  more.innerHTML = `<span style="font-size:18px;line-height:48px;">+</span><span>More…</span>`;
-  more.addEventListener("click", () => openStickersPicker());
-  clipGrid.appendChild(more);
 }
 
 async function openPortraitsPicker() {
@@ -1151,8 +1161,15 @@ async function applyMode(modeId, { announce = true } = {}) {
     forceBuddyView(win);
     focusPaint();
     updateDeskPreview(true);
+    if (mode.openPortraits) {
+      await openPortraitsPicker();
+    }
     if (announce) {
-      setAppStatus(`${mode.label} — edit freely; Delete removes a selection.`);
+      setAppStatus(
+        mode.openPortraits
+          ? "Portraits — pick a face to stamp, or draw freely."
+          : `${mode.label} — edit freely; Delete removes a selection.`
+      );
     }
   } catch (err) {
     console.warn(err);
@@ -1260,9 +1277,6 @@ refreshLibraryBtn.addEventListener("click", () => {
   loadLibrary();
 });
 
-portraitsBtn?.addEventListener("click", () => {
-  openPortraitsPicker();
-});
 portraitsClose?.addEventListener("click", () => portraitsDialog?.close());
 stickersClose?.addEventListener("click", () => stickersDialog?.close());
 portraitsDone?.addEventListener("click", () => portraitsDialog?.close());
