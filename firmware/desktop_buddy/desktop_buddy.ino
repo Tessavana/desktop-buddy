@@ -248,10 +248,12 @@ void drawMacBottomBar(int index) {
   // Sit the caption a few pixels above the panel edge so the casing does not clip it.
   const int y0 = panelH - MAC_BOTTOM_H - MAC_BOTTOM_INSET;
   if (MAC_BOTTOM_INSET > 0) {
+    // Paper strip under the raised bar (visible bezel gap).
     tft.fillRect(0, panelH - MAC_BOTTOM_INSET, panelW, MAC_BOTTOM_INSET, ST77XX_WHITE);
   }
-  tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_WHITE);
-  tft.drawFastHLine(0, y0, panelW, ST77XX_BLACK);
+  // Black bar + white letters (inverted chrome).
+  tft.fillRect(0, y0, panelW, MAC_BOTTOM_H, ST77XX_BLACK);
+  tft.drawFastHLine(0, y0, panelW, ST77XX_WHITE);
 
   // Meta: who made it + date/time. Empty name → Tessa. No product title on chrome.
   String name = drawingNames[index];
@@ -265,11 +267,11 @@ void drawMacBottomBar(int index) {
   char timeBuf[8];
   formatDateTimeParts(drawingUploaded[index], dateBuf, sizeof(dateBuf), timeBuf, sizeof(timeBuf));
 
-  // Opaque black on white (not gray/transparent). TomThumb is a step below the
-  // built-in 6×8 font — still readable at 160×128; default size 1 is already min.
+  // Opaque white on black. TomThumb is a step below the built-in 6×8 font —
+  // still readable at 160×128; default size 1 is already min.
   tft.setFont(&TomThumb);
   tft.setTextSize(1);
-  tft.setTextColor(ST77XX_BLACK, ST77XX_WHITE);
+  tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
   tft.setCursor(2, y0 + 7);  // TomThumb uses baseline, not top-left
   tft.printf("%s %s %s", name.c_str(), dateBuf, timeBuf);
   tft.setFont();  // restore default for DOS/status screens
