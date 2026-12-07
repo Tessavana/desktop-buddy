@@ -517,12 +517,21 @@ function makeBlankBuddyFile(size) {
   });
 }
 
-async function openBlankBuddy(win, size) {
+function openBuddyFile(win, file) {
+  // Mode switches must discard without jspaint's "Save changes?" dialog.
+  if (typeof win.taco_open_from_file === "function") {
+    win.taco_open_from_file(file);
+    return;
+  }
   if (typeof win.open_from_file !== "function") {
     throw new Error("Paint open API missing");
   }
-  const file = await makeBlankBuddyFile(size);
   win.open_from_file(file);
+}
+
+async function openBlankBuddy(win, size) {
+  const file = await makeBlankBuddyFile(size);
+  openBuddyFile(win, file);
 }
 
 async function openImageAsBuddy(win, relPath, fileName) {
@@ -530,7 +539,7 @@ async function openImageAsBuddy(win, relPath, fileName) {
   if (!res.ok) throw new Error(`Could not load template (${res.status})`);
   const blob = await res.blob();
   const file = new File([blob], fileName || "template.png", { type: blob.type || "image/png" });
-  win.open_from_file(file);
+  openBuddyFile(win, file);
 }
 
 function paintUndo() {
@@ -959,6 +968,43 @@ function updateModeSelectionUi(modeId) {
   }
 }
 
+/** Dismiss a leftover jspaint "Save changes?" box if one is still open. */
+function dismissPaintSavePrompt(win) {
+  try {
+    const doc = paintDocument();
+    if (!doc) return;
+    const buttons = Array.from(doc.querySelectorAll("button, .window-button, .button"));
+    const noBtn = buttons.find((b) => /^no$/i.test((b.textContent || "").trim()));
+    if (noBtn) noBtn.click();
+  } catch (_) {
+    /* ignore */
+  }
+  try {
+    // Ensure next open skips the prompt even if a prior edit dirtied the doc.
+    if (typeof win !== "undefined" && win) {
+      /* saved flag handled inside taco_open_from_file */
+    }
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+async function waitForBuddyCanvas(timeoutMs = 4000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const canvas = getMainCanvas();
+    if (canvas && canvas.width === TARGET_W && canvas.height === TARGET_H) {
+      return canvas;
+    }
+    // Template may temporarily differ until open settles; accept any sized canvas after open.
+    if (canvas && canvas.width > 0 && canvas.height > 0 && Date.now() - start > 250) {
+      return canvas;
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  return getMainCanvas();
+}
+
 async function applyMode(modeId, { announce = true } = {}) {
   const mode = MODES[modeId] || MODES.artist;
   currentMode = mode.id;
@@ -972,6 +1018,7 @@ async function applyMode(modeId, { announce = true } = {}) {
 
   preStickerSnapshot = null;
   namePortraitStampSlug = "";
+  dismissPaintSavePrompt(win);
 
   try {
     if (mode.openTemplate) {
@@ -979,6 +1026,7 @@ async function applyMode(modeId, { announce = true } = {}) {
     } else {
       await openBlankBuddy(win, preferredCanvasSize());
     }
+    await waitForBuddyCanvas();
     forceBuddyView(win);
 
     // Wait a tick so canvas size settles before pasting selections.

@@ -4261,3 +4261,17 @@ window.taco_set_transparent_mode = (on) => {
 	$G.trigger("option-changed");
 	return tool_transparent_mode;
 };
+/**
+ * Open a file without the "Save changes?" prompt (Drawn to Taco mode switches).
+ * Marks the current document saved/discarded, then opens.
+ */
+window.taco_open_from_file = (file, source_file_handle) => {
+	saved = true;
+	try {
+		deselect();
+		cancel();
+	} catch (_) {
+		/* ignore */
+	}
+	open_from_file(file, source_file_handle);
+};
