@@ -3,7 +3,7 @@
   --win-ink: #000000;
   --win-title: #000080;
   --win-title-text: #ffffff;
-  --win-desk: #d4d0c8;
+  --win-desk: #c0c0c0;
   --win-inset: #ffffff;
   --win-shadow: #808080;
   --win-dark: #404040;
@@ -28,6 +28,7 @@ body {
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 400;
+  background: #c0c0c0; /* Win95 face grey — not teal */
   background: var(--win-desk);
   image-rendering: pixelated;
 }
@@ -46,6 +47,7 @@ body {
   padding: 12px 10px 16px;
   width: 100%;
   align-items: center;
+  background: var(--win-desk);
 }
 
 /* --- Win95 window chrome --- */
