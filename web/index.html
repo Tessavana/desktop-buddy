@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Drawn to Taco</title>
   <meta name="theme-color" content="#c0c0c0" />
-  <link rel="stylesheet" href="styles.css?v=screen-edge-fill1" />
+  <link rel="stylesheet" href="styles.css?v=desk-portraits-ux1" />
 </head>
 <body>
   <div class="win-desktop">
@@ -73,7 +73,7 @@
               <img class="mode-icon" src="assets/svg/portraits/tessa.svg" alt="" width="40" height="40" decoding="async" />
               <span class="mode-copy">
                 <strong>Portraits</strong>
-                <small>I’m an artist · stamp a colleague</small>
+                <small>Stamp a colleague on the canvas</small>
               </span>
             </button>
           </div>
@@ -118,14 +118,16 @@
 
           <div class="win-window nested-window desk-window">
             <div class="win-titlebar nested-titlebar">
-              <span class="win-title-text">On Taco’s desk</span>
+              <span class="win-title-text">On Taco's desk</span>
             </div>
             <div class="desk-body">
               <div class="desk-scene" aria-hidden="true">
                 <span class="desk-mug" title="Coffee"></span>
                 <div class="crt">
                   <div class="crt-bezel">
-                    <canvas id="deskPreview" width="160" height="128" aria-label="Desk preview"></canvas>
+                    <div class="crt-glass">
+                      <canvas id="deskPreview" width="160" height="128" aria-label="Desk preview"></canvas>
+                    </div>
                     <span class="crt-power-led" title="Power"></span>
                   </div>
                   <div class="crt-neck"></div>
@@ -202,6 +204,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="app.js?v=screen-edge-fill1"></script>
+  <script src="app.js?v=desk-portraits-ux1"></script>
 </body>
 </html>

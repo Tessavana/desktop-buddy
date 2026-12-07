@@ -347,27 +347,6 @@ body {
   background: #e8e8ff;
 }
 
-/* Category under “I’m an artist” */
-.mode-btn-sub {
-  margin-left: 18px;
-  width: calc(100% - 18px);
-  padding: 6px 8px;
-  background: #ececec;
-}
-
-.mode-btn-sub .mode-icon {
-  width: 32px;
-  height: 32px;
-}
-
-.mode-btn-sub .mode-copy strong {
-  font-size: 11px;
-}
-
-.mode-btn-sub .mode-copy small {
-  font-size: 9px;
-}
-
 /* --- Paint column --- */
 .paint-panel {
   min-width: 0;
@@ -524,100 +503,120 @@ body {
   color: #303030;
 }
 
+/* Classic Win95 desk diorama (match modes mock): blue wall, wood desk, beige CRT. */
 .desk-scene {
   position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: end;
+  gap: 2px;
   background:
-    linear-gradient(180deg, #b9d6e4 0 54%, #8b5a2b 54% 58%, #6e4320 58% 100%);
+    linear-gradient(
+      180deg,
+      #9ec4dc 0 48%,
+      #b8955c 48% 54%,
+      #8b5a2b 54% 78%,
+      #6b4018 78% 100%
+    );
   border-top: 2px solid var(--win-shadow);
   border-left: 2px solid var(--win-shadow);
   border-right: 2px solid #fff;
   border-bottom: 2px solid #fff;
-  padding: 10px 8px 8px;
-  min-height: 180px;
+  padding: 14px 8px 8px;
+  min-height: 172px;
   margin-bottom: 8px;
+  overflow: hidden;
 }
 
 .crt {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   width: 100%;
-  max-width: none;
+  max-width: 164px;
+  justify-self: center;
   margin: 0 auto;
 }
 
 .crt-bezel {
   position: relative;
   width: 100%;
-  max-width: none;
-  aspect-ratio: var(--bezel-aspect);
-  background: #000;
-  border: 2px solid #1a1a1a;
-  border-radius: 2px;
-  padding: 0; /* color meets the screen edge — no white/beige inset */
+  background: linear-gradient(180deg, #f0e6d4 0%, #e0d0b4 45%, #cbb892 100%);
+  border: 2px solid #222;
+  border-radius: 4px 4px 2px 2px;
+  /* Beige plastic lip — preview fills the glass edge-to-edge. */
+  padding: 7px 8px 12px;
   box-sizing: border-box;
-  box-shadow: none;
+  box-shadow:
+    inset 1px 1px 0 #faf6ee,
+    inset -1px -1px 0 #9a8a6e;
   display: block;
+}
+
+.crt-glass {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 160 / 128;
+  background: #000;
+  border: 2px solid #0a0a0a;
   overflow: hidden;
   line-height: 0;
+  box-shadow: inset 0 0 0 1px #2a2a2a;
 }
 
 #deskPreview {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: fill;
   image-rendering: pixelated;
   background: #000;
   border: 0;
-  display: block;
   margin: 0;
   padding: 0;
+  vertical-align: top;
 }
 
 .crt-power-led {
   position: absolute;
   right: 7px;
-  bottom: 4px;
+  bottom: 3px;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2ee66a;
-  border: 1px solid #0a5a22;
-  box-shadow: 0 0 3px #2ee66a;
+  background: #33cc55;
+  border: 1px solid #0a4a18;
+  box-shadow: 0 0 3px #33cc55;
 }
 
 .crt-neck {
-  width: 18%;
+  width: 20%;
   height: 7px;
-  background: #c4b090;
-  border-left: 1px solid #1a1a1a;
-  border-right: 1px solid #1a1a1a;
+  background: #cbb892;
+  border-left: 1px solid #222;
+  border-right: 1px solid #222;
   margin-top: -1px;
 }
 
 .crt-stand {
-  width: 42%;
+  width: 46%;
   height: 8px;
-  background: linear-gradient(180deg, #d4c4a8, #b8a888);
-  border: 1px solid #1a1a1a;
+  background: linear-gradient(180deg, #e0d0b4, #b8a074);
+  border: 1px solid #222;
   border-radius: 0 0 2px 2px;
-  clip-path: none;
 }
 
 .desk-mug {
   width: 22px;
   height: 20px;
-  background: #f7f7f7;
+  background: #fafafa;
   border: 1px solid #000;
   border-radius: 1px 1px 2px 2px;
-  position: absolute;
-  left: 6px;
-  bottom: 10px;
+  position: relative;
+  margin: 0 0 10px;
+  justify-self: start;
+  align-self: end;
   z-index: 2;
-  margin: 0;
 }
 
 .desk-mug::before {
@@ -627,16 +626,16 @@ body {
   right: 0;
   top: 2px;
   text-align: center;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
-  color: #e23b3b;
+  color: #e02323;
 }
 
 .desk-mug::after {
   content: "";
   position: absolute;
   right: -7px;
-  top: 4px;
+  top: 3px;
   width: 7px;
   height: 9px;
   border: 1px solid #000;
@@ -648,15 +647,15 @@ body {
 .desk-sticky {
   width: 24px;
   height: 24px;
-  background: #ffe566;
-  border: 1px solid #c9a800;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
-  transform: rotate(3deg);
-  position: absolute;
-  right: 6px;
-  bottom: 10px;
+  background: #ffe14a;
+  border: 1px solid #b89600;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.22);
+  transform: rotate(5deg);
+  position: relative;
+  margin: 0 0 10px;
+  justify-self: end;
+  align-self: end;
   z-index: 2;
-  margin: 0;
 }
 
 .from-field {
@@ -664,6 +663,7 @@ body {
   align-items: center;
   gap: 6px;
   font-weight: 700;
+  margin-top: 2px;
 }
 
 .from-field input {
@@ -1049,8 +1049,12 @@ body {
   }
 
   .desk-scene {
+    grid-template-columns: 24px minmax(0, 1fr) 24px;
     min-height: 150px;
-    padding: 8px 6px 8px;
+    padding: 10px 4px 8px;
   }
 
+  .crt {
+    max-width: 148px;
+  }
 }

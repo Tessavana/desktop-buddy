@@ -4263,15 +4263,50 @@ window.taco_set_transparent_mode = (on) => {
 };
 /**
  * Open a file without the "Save changes?" prompt (Drawn to Taco mode switches).
- * Marks the current document saved/discarded, then opens.
+ * Important: deselect/meld runs an undoable that sets saved=false — mark saved
+ * AFTER that, and again when the async decode finishes, or Yes→Save As appears.
  */
 window.taco_open_from_file = (file, source_file_handle) => {
-	saved = true;
 	try {
 		deselect();
 		cancel();
 	} catch (_) {
 		/* ignore */
 	}
-	open_from_file(file, source_file_handle);
+	saved = true;
+	// Decode first so we can re-assert saved=true right before are_you_sure runs
+	// (open_from_file → read_image_file is async; a floating selection meld already dirtied us).
+	if (file instanceof File && file.name.match(/\.theme(pack)?$/i)) {
+		open_from_file(file, source_file_handle);
+		return;
+	}
+	read_image_file(file, (as_image_error, image_info) => {
+		if (as_image_error) {
+			saved = true;
+			open_from_file(file, source_file_handle);
+			return;
+		}
+		image_info.source_file_handle = source_file_handle;
+		saved = true;
+		open_from_image_info(image_info);
+	});
+};
+/** Mark document clean so stamp/paste never trips “Save changes?” → Save As. */
+window.taco_mark_saved = () => {
+	saved = true;
+};
+/**
+ * Commit any floating selection, cancel tools, mark saved — then host can paste
+ * another portrait/sticker without a Save As prompt.
+ */
+window.taco_prepare_stamp = () => {
+	try {
+		deselect();
+		cancel();
+	} catch (_) {
+		/* ignore */
+	}
+	// deselect → meld_selection → undoable sets saved=false; clear that.
+	saved = true;
+	return true;
 };
