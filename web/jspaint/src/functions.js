@@ -4239,8 +4239,25 @@ window.exit_fullscreen_if_ios = exit_fullscreen_if_ios; // used by app-localizat
 window.get_tool_by_id = get_tool_by_id; // used by app-state.js
 window.make_monochrome_palette = make_monochrome_palette; // used by app-state.js
 window.sanity_check_blob = sanity_check_blob; // used by electron-injected.js
-// Taco Paint shell: Undo / Redo / stamp + parent Ctrl+Z forwarding
+// Taco Paint shell: Undo / Redo / stamp / paste + parent Ctrl+Z forwarding
 window.undo = undo;
 window.redo = redo;
 window.undoable = undoable;
+window.paste = paste;
+window.delete_selection = delete_selection;
+window.deselect = deselect;
 window.set_magnification = set_magnification;
+/** Move the floating selection (used by Drawn to Taco mode starters / clip art). */
+window.taco_nudge_selection = (x, y) => {
+	if (!selection) return false;
+	selection.x = x;
+	selection.y = y;
+	selection.position();
+	return true;
+};
+/** Prefer transparent paste so sticker/portrait alpha isn't flattened to a white box. */
+window.taco_set_transparent_mode = (on) => {
+	tool_transparent_mode = !!on;
+	$G.trigger("option-changed");
+	return tool_transparent_mode;
+};

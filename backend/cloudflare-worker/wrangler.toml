@@ -16,4 +16,4 @@ bucket_name = "desktop-buddy-drawings"
 # [vars] may hold non-secret defaults only.
 [vars]
 DEVICE_ID = "office-buddy-1"
-MAX_DRAWINGS = "50"
+MAX_DRAWINGS = "1000"

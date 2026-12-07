@@ -35,11 +35,11 @@ Repo: [Tessavana/drawn-to-taco](https://github.com/Tessavana/drawn-to-taco)
 
 **At home**
 
-1. Open Drawn to Taco.  
-2. Draw with thick tools on the **160×128** canvas (shown ~3×).  
-3. Optional: **Portraits** / **Taco stickers** (Clear stickers restores pre-stamp art). Matching a colleague **Name** shows their icon and stamps it.  
-4. Enter a **Name**, tap **Send to Taco**.  
-5. Browse the gallery.
+1. Open Drawn to Taco (Win95 shell).  
+2. Pick a mode (Psst / appreciation / Christmas tree / free draw), then paint on the **160×128** canvas (shown ~3×).  
+3. Clip art, portraits, and stickers paste as **selections** — move them, or Delete/Backspace / Clear stickers to remove (they flatten on Send). Matching a colleague **From:** name stamps their portrait.  
+4. Enter **From:**, tap **Send to Taco**. Desk preview shows what lands on the buddy.  
+5. Browse the gallery (Worker keeps up to **1000** drawings).
 
 **At the desk**
 

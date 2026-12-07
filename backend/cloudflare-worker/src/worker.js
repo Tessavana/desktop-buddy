@@ -229,7 +229,7 @@ async function listDrawingsForDevice(env, deviceId) {
 
 async function pruneOld(env, deviceId, keep) {
   const drawings = await listDrawingsForDevice(env, deviceId);
-  const max = Number(keep || env.MAX_DRAWINGS || 50);
+  const max = Number(keep || env.MAX_DRAWINGS || 1000);
   if (drawings.length <= max) return;
   const toDelete = drawings.slice(0, drawings.length - max);
   const prefix = devicePrefix(deviceId);

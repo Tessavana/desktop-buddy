@@ -38,7 +38,8 @@
 
 // --- Storage / polling ---
 // RGB565 fit inside 160×128 ≈ 40KB (+ small header).
-#define MAX_DRAWINGS       20
+// Local rolling cache (flash-limited). Gallery/API keep up to 1000 on Worker.
+#define MAX_DRAWINGS       48
 #define DRAWING_DIR        "/drawings"
 #define MANIFEST_PATH      "/manifest.json"
 #define POLL_INTERVAL_MS   (30UL * 1000UL)  // 30s; button is power, not sync
